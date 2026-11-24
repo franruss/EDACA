@@ -26,7 +26,7 @@ shinyServer(function(input, output) {
       cervical  = NULL
       templates = NULL
       if (isTRUE(input$use_example) && is.null(input$file3) && is.null(input$file4)) {
-        cervical  = read.delim("data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
+        cervical  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
         templates = read.delim("design_data_mrna_seq_read_counts.txt", header = FALSE, sep = "\t", row.names = 1)
       }else{ #use an external file
         inFile3 <- input$file3
@@ -248,7 +248,7 @@ shinyServer(function(input, output) {
     counts = matrix(data=" ",nrow=2,ncol=2)
     colnames(counts) = c(" "," ")
     if (isTRUE(input$use_example) && is.null(input$file3)) {
-      counts  = read.delim("data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
+      counts  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
     }
     if(isFALSE(input$use_example) && !is.null(input$file3)){
       inFile3 <- input$file3
@@ -794,7 +794,7 @@ shinyServer(function(input, output) {
   output$dendroPlot2 <- renderPlotly({
     fig=NULL
     if (isTRUE(input$use_example) && is.null(input$file3)) {
-       x  = read.delim("data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
+       x  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
        fig = dendroPlotfun(x=x,flag=TRUE)
     }else{ #use an external file
         inFile3 <- input$file3
@@ -812,7 +812,7 @@ shinyServer(function(input, output) {
     cervical = NULL
     templates = NULL
       if (isTRUE(input$use_example) && is.null(inFile1) && is.null(inFile2)) {
-        cervical  = read.delim("data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
+        cervical  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
         templates = read.delim("design_data_mrna_seq_read_counts.txt", header = FALSE, sep = "\t", row.names = 1)
       }else{ #use an external file
 
