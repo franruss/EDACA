@@ -35,6 +35,7 @@ library(keras)
 library(mlbench)
 library(dplyr)
 library(magrittr)
+library(ggdendro)
 library(tidyverse)
 library(neuralnet)
 library(BiocManager)
@@ -120,20 +121,20 @@ shinyUI(fluidPage(theme = shinytheme("yeti"),
               helpText(" "),
               helpText("YOU CAN TRY THIS SAMPLE FILE !!!"),
               helpText(" "),
-              checkboxInput("use_example", "Check this box to try EDACA on an expression and a design sample datasets!", value = FALSE),
+              checkboxInput("use_example", "Check this box to try EDACA on an expression and a design sample datasets!", value = TRUE),
               helpText(" "),
               helpText("These sample files are named '' and are available at: "),
               helpText(" "),
               helpText("---------------------------------------------------------------------------------- "),
               fileInput('file3', 'Upload an expression file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv',".txt.gz", ".gz",".zip")),
               fileInput('file4', 'Upload a design file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv')),
-              sliderInput(inputId = "cross_val", label = "Cross validation fold:", min = 2, max = 10, value = 4,width = 200),
+              sliderInput(inputId = "cross_val", label = "Cross validation folds:", min = 2, max = 10, value = 2,width = 200),
               radioButtons('selector','Choose the ay to select predictors: ', c('use predictors with highest variance'='variance', 'use a list of predictors'='pred_list')),
               textInput(inputId = "predictor_list", label = "Write a list of predictors:","ACTR3B,ANLN,BAG1,BCL2,BIRC5,BLVRA,CCNB1,CCNE1,CDC20,CDC6,NUF2,CDH3,CENPF,CEP55,CXXC5,EGFR,ERBB2,ESR1,EXO1,FGFR4,FOXA1,FOXC1,GPR160,GRB7,KIF2C,NDC80,KRT14,KRT17,KRT5,MAPT,MDM2,MELK,MIA,MKI67,MLPH,MMP11,MYBL2,MYC,NAT1,ORC6,PGR,PHGDH,PTTG1,RRM2,SFRP1,SLC39A6,TMEM45B,TYMS,UBE2C,UBE2T"),
               helpText("Here, you can select a number of features (e.g.: genes) having the highest variances accross samples to be considered by the method."),
-              sliderInput(inputId = "vars_num", label = "Number of predictors with highest variance:", min = 2, max = 1000, value = 4,width = 600),
+              sliderInput(inputId = "vars_num", label = "Number of predictors with highest variance:", min = 2, max = 1000, value = 2,width = 600),
               sliderInput(inputId = "repeats_num", label = "Number of repeats:", min = 1, max = 4, value = 1,width = 100),
-              sliderInput(inputId = "tuneLength", label = "Training cicles:", min = 2, max = 10, value = 4,width = 200),
+              sliderInput(inputId = "tuneLength", label = "Training cicles:", min = 2, max = 10, value = 2,width = 200),
               selectInput("method", "Select a classification algorithm: ", c(
                              ' 1) Conditional Inference Random Forest    '='cforest',
                              ' 2) Regularized Random Forest              '='RRF',
@@ -227,9 +228,18 @@ shinyUI(fluidPage(theme = shinytheme("yeti"),
               helpText(HTML("train&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;F")),
               helpText(" "),
               helpText("Finally, choose you classificator with the radio button from the list below and click on 'Explore All Tools!' button."),
+              helpText("---------------------------------------------------------------------------------- "),
+              helpText(" "),
+              helpText("YOU CAN TRY THIS SAMPLE FILE !!!"),
+              helpText(" "),
+              checkboxInput("use_example", "Check this box to try EDACA on an expression and a design sample datasets!", value = TRUE),
+              helpText(" "),
+              helpText("These sample files are named '' and are available at: "),
+              helpText(" "),
+              helpText("---------------------------------------------------------------------------------- "),
               fileInput('file1', 'Upload an expression file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv')),
               fileInput('file2', 'Upload a design file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv')),
-              actionButton("run2", "Explore All Tools!"),
+              actionButton("run2", "Explore tools"),
               tags$head(tags$style(
                 HTML(".shiny-notification {background-color:yellow;position:fixed;top: 50%;left: 5%;right: 5%;}"))),
               tags$hr(),

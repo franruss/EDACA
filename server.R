@@ -93,7 +93,7 @@ shinyServer(function(input, output) {
       classts <- data.frame(condition = class[ind, ])
       data.trainS4 = DESeqDataSetFromMatrix(countData = data.train, colData = classtr,design = formula(~condition))
       data.testS4 = DESeqDataSetFromMatrix(countData = data.test, colData = classts,design = formula(~condition))
-      withProgress(message = 'Running, Please Wait!', detail = 'This may take a while...',  value = 0, {
+      #withProgress(message = 'Running, Please Wait!', detail = 'This may take a while...',  value = 0, {
         # Number of times we'll go through the loop
         n <- 100
         # Define control lists.
@@ -118,13 +118,13 @@ shinyServer(function(input, output) {
       comparison = rbind(as.character(predicted_classes),as.character(actual_classes))
       comparison = cbind(c("predicted classes","true classes"),comparison)
       colnames(comparison) = c("classes" , colnames(data.test))
-      for (i in 1:n) {
-        # Increment the progress bar, and update the detail text.
-        incProgress(1/n, detail = paste("\n  ",i, "% completed!"))
-        # Pause for 0.1 seconds to simulate a long computation.
-        Sys.sleep(0.0005)
-      }
-      })
+      #for (i in 1:n) {
+      #  # Increment the progress bar, and update the detail text.
+      #  incProgress(1/n, detail = paste("\n  ",i, "% completed!"))
+      #  # Pause for 0.1 seconds to simulate a long computation.
+      #  Sys.sleep(0.0005)
+      #}
+      #})
     comparison_no_first_col = comparison[,-1] #togli la prima colonna perchè sono solo i nomi delle variabili
     trained_fit=NULL
     if(is.element(in_method, voom_classifiers) || is.element(in_method, discrete_classifiers)){
@@ -762,20 +762,72 @@ shinyServer(function(input, output) {
     p
   })
   
+  dendroPlotfun <- function(x=x,flag=flag){
+    x = log10(x+1)
+    counts <- x
+    #print("Clustering!")
+    #x <- normalize.quantiles(as.matrix(x), copy = TRUE)
+    colnames(x) <- colnames(counts)
+    rownames(x) <- rownames(counts)
+    
+    clustering_used_method <- "ward.D"
+    distance_used_method <- "euclidean"
+    
+    hclustfunc <- function(x) hclust(x, method = clustering_used_method)
+    distfunc <- function(x) dist(x, method = distance_used_method)
+    
+    fit <- hclustfunc(distfunc(t(x)))
+    
+    # Convert hclust to dendrogram and then to dendrogram segments
+    dend <- as.dendrogram(fit)
+    if(flag=="FALSE"){
+      p <- ggdendrogram(dend , rotate = FALSE, size = 2) + 
+        labs(title = "Dendrogram on your input file")
+    }else{
+      p <- ggdendrogram(dend , rotate = FALSE, size = 2) + 
+        labs(title = "Dendrogram on the SAMPLE FILE")
+    }
+    fig=ggplotly(p)
+    return(fig)
+  }
+  
+  output$dendroPlot2 <- renderPlotly({
+    fig=NULL
+    if (isTRUE(input$use_example) && is.null(input$file3)) {
+       x  = read.delim("data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
+       fig = dendroPlotfun(x=x,flag=TRUE)
+    }else{ #use an external file
+        inFile3 <- input$file3
+        x = read.table(file = inFile3$datapath, header = TRUE,sep = "\t",row.names=1)
+        print(x[1:3,1:3])
+        fig = dendroPlotfun(x=x,flag=FALSE)
+    }
+    fig
+  })
+  
   
   output$explore_methods <- renderDataTable({ 
     inFile1 <- input$file1
     inFile2 <- input$file2
-    if (is.null(inFile1) || is.null(inFile2) ){return(NULL)}else{
+    cervical = NULL
+    templates = NULL
+      if (isTRUE(input$use_example) && is.null(inFile1) && is.null(inFile2)) {
+        cervical  = read.delim("data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
+        templates = read.delim("design_data_mrna_seq_read_counts.txt", header = FALSE, sep = "\t", row.names = 1)
+      }else{ #use an external file
+
+
     cervical = read.table(file = inFile1$datapath, header = TRUE,sep = "\t",row.names=1)
     templates = read.table(file= inFile2$datapath, header = FALSE,sep = "\t",row.names=1)
+      }
+    
     comparison=NULL
-    in_method_vector <- c('cforest','RRF','svmRadial','bagFDA','bayesglm','amdai','sparseLDA','lda','spls','hda','nnet',
-                          'pcaNNet','kknn','avNNet','glmnet','ctree','treebag','BstLm','bstSm','rpart',
-                          "voomDLDA", "voomDQDA", "voomNSC","PLDA", "PLDA2", "NBLDA","mlp","pam")
+    in_method_vector <- c('cforest','RRF','svmRadial','bagFDA','bayesglm','amdai','sparseLDA','lda','hda','nnet',
+                      'pcaNNet','kknn','avNNet','glmnet','ctree','treebag','BstLm','bstSm','rpart',
+                       "mlp","pam")
     in_normtrans <- "tmm-logcpm"
     in_repeats_num <- 1
-    in_vars_num  <- 30
+    in_vars_num  <- 20
     in_tuneLength <- 1
     in_cross_val <- 4
     temp_results = list(in_method=NULL, in_vars_num=NULL, in_tuneLength=NULL, in_cross_val=NULL, accuracy=NULL)
@@ -799,6 +851,8 @@ shinyServer(function(input, output) {
     discrete_classifiers = c("PLDA", "PLDA2", "NBLDA")
     voom_classifiers = c("voomDLDA", "voomDQDA", "voomNSC")
     fit=NULL
+    withProgress(message = 'Running, Please Wait!', detail = 'This may take a while...',  value = 0, {
+    i=0 # i is for the progressing bar
     for(in_method  in in_method_vector){
       temp_results$in_method = in_method
       temp_results$in_vars_num = in_vars_num
@@ -843,14 +897,27 @@ shinyServer(function(input, output) {
       results = rbind(results, temp_results)
       by_class_res = cm$byClass
       overall_res = cm$overall
+      
+      # Increment the progress bar, and update the detail text. 
+      # length(in_method_vector) is the number of times we'll go through the loop
+      i=round(i + 1/length(in_method_vector),3)
+      print(i)
+      incProgress(1/length(in_method_vector), detail = paste("\n  ",i*100 -1, "% completed!"))
+      # Pause for 0.1 seconds to simulate a long computation.
+      Sys.sleep(0.0005)
+    
     }
     res = (as.data.frame(results))
     res=data.frame(unlist(res$in_method), unlist(res$in_vars_num), unlist(res$in_tuneLength), unlist(res$in_cross_val), unlist(res$accuracy))
     res[which( max(res$unlist.res.accuracy.)==res$unlist.res.accuracy. ),]
     sort(res$unlist.res.accuracy.)
     res = res %>% arrange(desc(unlist.res.accuracy.))
+    colnames(res) = c("method", "number of predictors", "training cicles", "cross validation folds","test accuracy")
+
+
+    })
     res
-    }
+    
   })
 
 })
