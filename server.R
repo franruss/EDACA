@@ -1,931 +1,704 @@
+## EDACA server. Packages are loaded in global.R; the analysis is done by the
+## functions in R/edaca_core.R, the same ones used by the benchmark scripts.
 
-source("definitions.R")
+example_counts_path <- "data_mrna_seq_read_counts.txt.gz"
+example_design_path <- "design_data_mrna_seq_read_counts.txt"
 
+shinyServer(function(input, output, session) {
 
-library(BiocManager)
-options(repos = BiocManager::repositories())
+  ## ---- Helpers ---------------------------------------------------------------
 
-shinyServer(function(input, output) {
-  
-  #Training and Test
-    results2 <-  eventReactive(input$run, {
-    comparison=NULL
-    in_method <- input$method
-    in_normtrans <- "tmm-logcpm"
-    in_vars_num <- input$vars_num
-    in_vars_num = as.numeric(in_vars_num)
-    in_cross_val <- input$cross_val
-    in_cross_val = as.numeric(in_cross_val)
-    in_repeats_num <- input$repeats_num
-    in_repeats_num = as.numeric(in_repeats_num)
-    in_tuneLength <- input$tuneLength
-    in_tuneLength = as.numeric(in_tuneLength)
-    # in_method <- "svmRadial"
-      # by clicking the 'Run' button the code below is executed!
-      # setwd("C:/Users/f.russo.ENGIBBC/Desktop/EDACA_paper/")
-      cervical  = NULL
-      templates = NULL
-      if (isTRUE(input$use_example) && is.null(input$file3) && is.null(input$file4)) {
-        cervical  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
-        templates = read.delim("design_data_mrna_seq_read_counts.txt", header = FALSE, sep = "\t", row.names = 1)
-      }else{ #use an external file
-        inFile3 <- input$file3
-        inFile4 <- input$file4
-        
-        path <- inFile3$datapath
-        is_zip <- tryCatch(!is.null(unzip(path, list = TRUE)),error = function(e) FALSE)
-        if (is_zip) {
-          exdir <- file.path(tempdir(), paste0("unzipped_", Sys.getpid()))
-          dir.create(exdir, showWarnings = FALSE)
-          unzip(path, exdir = exdir)
-          txt_file <- list.files(exdir,pattern = "\\.txt$",full.names = TRUE)
-          validate(need(length(txt_file) > 0, "ZIP contains no .txt file"))
-          print("txt_file[1]")
-          print(txt_file[1])
-          cervical <- read.table(file = txt_file[1], header = TRUE,sep = "\t",row.names=1)
-        } else {cervical = read.table(file = inFile3$datapath, header = TRUE,sep = "\t",row.names=1)}
-        
-        #cervical = read.table(file = inFile3$datapath, header = TRUE,sep = "\t",row.names=1)
-        templates = read.table(file= inFile4$datapath, header = FALSE,sep = "\t",row.names=1)
-      }
-      ### Se ci sono dei pazienti con valori mancanti o con dei NA in (templates)[2,] cancellarli  da templates e poi da cervical
-      valid_ids = !is.na( as.character(templates[2,]))
-      templates = templates[,valid_ids]
-      cervical = cervical[,gsub("-", ".",((templates)[1,]))]
-      # cervical = read.table(file ="data", header = TRUE,sep = "\t",row.names=1)
-      # templates = read.table(file ="design_data_mrna_seq_read_counts.txt", header = FALSE,sep = "\t",row.names=1)
-      # templates = read.table(file ="TCGA-CHOL_design_gender.txt", header = FALSE,sep = "\t",row.names=1)
-      # in_vars_num = 4
-      # QUI DEVE ESSE L'UTENTE A SCEGLIERE QUALE SAMPLE e' A E QUALE e' B 
-      # Anche qui deve poter decidere l'utente quali sono i pazienti del training e quali del test
-      class <- data.frame(condition = factor( as.character(templates[2,]) ))
-      set.seed(2128)
-      # We do not perform a differential expression analysis to select differentially
-      # expressed genes. However, in practice, DE analysis might be performed before
-      # fitting classifiers. Here, we selected top  "in_vars_num"  features having the highest
-      # gene-wise variances in order to decrease computational cost.
-      # Invece di far cosi bisogna prendere le features che fornisce l'utente.
-      # Si potrebbe dare questa qui sotto come opzione
-      if ( input$selector == 'variance' ){
-         vars <- sort(apply(cervical, 1, var, na.rm = TRUE), decreasing = TRUE) #highest gene-wise variances
-         data <- cervical[names(vars)[1: in_vars_num], ]
-      }else{
-        gene_list = as.character(input$predictor_list)
-        # gene_list = as.character("MGAT3,MGAT4C,A4GALT,A3GALT2,ABO")
-        genes = strsplit(gene_list,",")[[1]]
-        #entrez_ids <- mapIds(org.Hs.eg.db, keys = as.character(genes), column = "ENTREZID", keytype = "SYMBOL", multiVals = "first")
-        #entrez_ids <- na.omit(entrez_ids)
-        #genes_list <- as.character(entrez_ids)
-        ensembl_ids <- mapIds(org.Hs.eg.db,keys = as.character(genes), column = "ENSEMBL", keytype = "SYMBOL", multiVals = "first")
-        genes_list <- as.character(ensembl_ids)
-        canonical_rows <- grepl("^ENSG[0-9]+(\\.[0-9]+)?$", rownames(cervical))
-        cervical_clean <- cervical[canonical_rows, ] # remove _PAR_|_HAP|_PATCH
-        rownames(cervical_clean) <- sub("\\..*$", "", rownames(cervical_clean)) #remove .35
-        data <- cervical[genes_list, ]
-      }
-      # data <- cervical[as.character(templates[,1]), ]
-      # nTest <- ceiling(ncol(data) * 0.3) #30% for test
-      # ind <- sample(ncol(data), nTest, FALSE) #pick random numbers to select the train samples
-      ind <- which( templates[3,]=="F")  #pick those samples from templates to select the test and train samples
-      data.train <- as.matrix(data[ ,-ind] + 1)
-      data.test <- as.matrix(data[ ,ind] + 1)
-      classtr <- data.frame(condition = class[-ind, ])
-      classts <- data.frame(condition = class[ind, ])
-      data.trainS4 = DESeqDataSetFromMatrix(countData = data.train, colData = classtr,design = formula(~condition))
-      data.testS4 = DESeqDataSetFromMatrix(countData = data.test, colData = classts,design = formula(~condition))
-      #withProgress(message = 'Running, Please Wait!', detail = 'This may take a while...',  value = 0, {
-        # Number of times we'll go through the loop
-        n <- 100
-        # Define control lists.
-        ctrl.continuous <- trainControl   (method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num)
-        ctrl.discrete   <- discreteControl(method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num,tuneLength = in_tuneLength)
-        ctrl.voom       <- voomControl    (method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num,tuneLength = in_tuneLength)
-        discrete_classifiers = c("PLDA", "PLDA2", "NBLDA")
-        voom_classifiers = c("voomDLDA", "voomDQDA", "voomNSC")
-        fit=NULL
-        if (is.element(in_method, discrete_classifiers)){
-            print("discrete classifiers")
-            fit <- classify(data = data.trainS4, method = in_method, normalize = "cpm", ref = templates[2,3], control = ctrl.discrete)
-        }else if(is.element(in_method, voom_classifiers)){
-            fit <- classify(data = data.trainS4, method = in_method, preProcessing = in_normtrans, ref = templates[2,3],tuneLength = in_tuneLength, control = ctrl.voom)
-        }else{
-            fit <- classify(data = data.trainS4, method = in_method, preProcessing = in_normtrans, ref = templates[2,3],tuneLength = in_tuneLength, control = ctrl.continuous)
-        }
-      #Here we use predict fun for predictions
-      pred.svm = predict(fit, data.testS4)
-      predicted_classes <- relevel(pred.svm, ref = templates[2,3])
-      actual_classes    <- relevel(classts$condition, ref = templates[2,3])
-      comparison = rbind(as.character(predicted_classes),as.character(actual_classes))
-      comparison = cbind(c("predicted classes","true classes"),comparison)
-      colnames(comparison) = c("classes" , colnames(data.test))
-      #for (i in 1:n) {
-      #  # Increment the progress bar, and update the detail text.
-      #  incProgress(1/n, detail = paste("\n  ",i, "% completed!"))
-      #  # Pause for 0.1 seconds to simulate a long computation.
-      #  Sys.sleep(0.0005)
-      #}
-      #})
-    comparison_no_first_col = comparison[,-1] #togli la prima colonna perchè sono solo i nomi delle variabili
-    trained_fit=NULL
-    if(is.element(in_method, voom_classifiers) || is.element(in_method, discrete_classifiers)){
-       trained_fit= MLSeq::trained(fit)
-    }else{
-       trained_fit= MLSeq::trained(fit)[[4]]
+  ## Raw (unvalidated) inputs for one tab: example files or uploads.
+  load_raw <- function(use_example, counts_file, design_file) {
+    if (isTRUE(use_example) && is.null(counts_file) && is.null(design_file)) {
+      list(counts = read_counts_file(example_counts_path),
+           design = read_design_file(example_design_path), name = "example")
+    } else {
+      validate(need(counts_file, "Upload an expression file or tick the example box."),
+               need(design_file, "Upload a design file or tick the example box."))
+      list(counts = read_counts_file(counts_file$datapath),
+           design = read_design_file(design_file$datapath),
+           name = tools::file_path_sans_ext(counts_file$name))
     }
-    #selected_genes = selectedGenes(fit)
-    #print(selected_genes)
-    #show(fit)
-    #print(trained(fit))
-    return(list(comparison = comparison, fit = fit, trained_fit = trained_fit, pred.svm = pred.svm, classts = classts, ref = templates[2,3])) 
-  })
-    
-    output$summaryTrain <- renderPrint({
-      req(results2())
-      fit = results2()$fit
-      trained(fit)   # prints the summary
-    })
-    
-    output$summary <- renderText({
-      req(results2())
-      comparison = results2()$comparison
-      comparison_no_first_col = comparison[,-1] #togli la prima colonna perchè sono solo i nomi delle variabili
-      in_method <- input$method
-      in_vars_num <- input$vars_num
-      in_vars_num = as.numeric(in_vars_num)
-      in_cross_val <- input$cross_val
-      in_cross_val = as.numeric(in_cross_val)
-      in_repeats_num <- input$repeats_num
-      in_repeats_num = as.numeric(in_repeats_num)
-      in_tuneLength <- input$tuneLength
-      in_tuneLength = as.numeric(in_tuneLength)
-      predictor=NULL
-      if ( input$selector == 'variance' ){
-          predictor_info = paste("Number of predictors having the highest variance used: ",in_vars_num, sep="")  
-      }else{
-          predictor_info = paste("Predictors used: ", as.character(input$predictor_list), sep="")  
-      }
-      summary_res = paste(paste("You picked the algorithm: ",as.character(in_method), sep=""),
-                          paste("Reference class used: ", results2()$ref, sep=""),
-                          predictor_info,
-                          paste("Cross Validation Fold: ",in_cross_val, sep=""),
-                          paste("Number of Repeats: ", in_repeats_num, sep=""),
-                          paste("Training Circles: ",in_tuneLength, sep=""),
-                          paste("Total Comparisons: ",dim(comparison_no_first_col)[2], sep=""),
-                          paste("Right predictions: ", sum(comparison_no_first_col[1,]==comparison_no_first_col[2,]), sep=""),
-                          paste("Wrong predictions: ", sum(comparison_no_first_col[1,]!=comparison_no_first_col[2,]), sep=""),
-                          paste("Testing Accuracy: ",  round(sum(comparison_no_first_col[1,]==comparison_no_first_col[2,])/dim(comparison_no_first_col)[2],4),sep=""),
-                    sep="\n")
-      return(summary_res)
-    })
-  
-  result_classification <- reactive({  
-    req(results2())
-    comparison <- results2()$comparison
-    comparison_no_first_col = comparison[,-1] #togli la prima colonna perchè sono solo i nomi delle variabili
-    comparison
-  })
-  
-  output$unsupervised_result_classification <- renderDataTable({  
-    # C'è un errore! non bisogna farlo per tutte le classi in template. Ma solo per quelle che vengono identificate nel test set del metodo scelto
-    inFile3 <- input$file3
-    inClusters <- input$clusters
-    inInitialConf <- input$initialConf
-    mydata = read.table(file = inFile3$datapath, header = TRUE,sep = "\t",row.names=1)
-    #mydata = read.table(file = "c", header = TRUE,sep = "\t",row.names=1)
-    dim(mydata)
-    keep <- rowSums(mydata) >= 10
-    mydata <- mydata[keep,]
-    dim(mydata)
-    #z <- t(mydata)
-    #means <- apply(z,2,mean)
-    #sds <- apply(z,2,sd)
-    #nor <- scale(z,center=means,scale=sds)
-    #k2 <- kmeans(nor, centers = inClusters, nstart = inInitialConf)
-    #fviz_cluster(k2, data = nor)
-    x = mydata
-    x = log10(x+1)
-    # metodi per clusterizzare: "ward.D", "ward.D2", "single", "complete", "average", "mcquitty", "median", "centroid"
-    clustering_used_method = "ward.D"
-    distance_used_method = "euclidean"
-    # metodi per la distanza: "euclidean"
-    # ottieni i cluster
-    # fit <- hclust(dist(t(x),method="euclidean"),method=used_method)
-    # invece di scriverla come il rigo sopra: con due funzioni innestate, e' meglio definire una funzione per volta in modo separato 
-    # e poi richiamarle insieme innestandole con la funzione fit
-    hclustfunc <- function(x)  hclust(x, method = clustering_used_method) # definisco la funzione hclustfunc da hclust
-    distfunc <-   function(x)    dist(x, method = distance_used_method)      # definisco la funzione distfunc da dist
-    fit <- hclustfunc(distfunc((t(x)))) #le innesto una dentro l'atra, chiamando prima distfunc
-    clusters <- cutree(fit, inClusters) # inClusters e' il numero di gruppi che vuoi ottenere 
-    t(clusters)
-    #plot(fit)
-  })
-  
-  
-  output$download <- downloadHandler(
-    filename = function(){"results.txt"}, 
-   content = function(fname){
-      write.table((rnaseq_analysis(input$file5,input$text1)), fname, col.names = TRUE,row.names = FALSE,quote=FALSE, sep = "\t")
-    }
-  )
-  
-  
-  output$results5 <- renderDataTable({  
-    inFile5 <- input$file5
-    question <- input$text1
-    if (is.null(inFile5) || is.null(question) ){return(NULL)}else{
-      # by clicking the 'Run' button the code below is executed!
-       counts = read.table(inFile5$datapath,row.names=1)
-  #    rownames(counts) <- sapply(rownames(counts) , function(x) 
-  #      toString(tags$a(href=paste0("https://www.genecards.org/cgi-bin/carddisp.pl?gene=",x,"&keywords=",x), x))
-  #    )
-  #    resulttable = datatable(as.data.frame(counts), escape=FALSE)
-      id=rownames(counts)
-      (cbind(id,counts))[1:4,]
-    }
-  })
-  
-  output$results8 <- renderDataTable({  
-    counts = matrix(data=" ",nrow=2,ncol=2)
-    colnames(counts) = c(" "," ")
-    if (isTRUE(input$use_example) && is.null(input$file3)) {
-      counts  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
-    }
-    if(isFALSE(input$use_example) && !is.null(input$file3)){
-      inFile3 <- input$file3
-      
-      path <- inFile3$datapath
-      is_zip <- tryCatch(!is.null(unzip(path, list = TRUE)),error = function(e) FALSE)
-      if (is_zip) {
-        exdir <- file.path(tempdir(), paste0("unzipped_", Sys.getpid()))
-        dir.create(exdir, showWarnings = FALSE)
-        unzip(path, exdir = exdir)
-        txt_file <- list.files(exdir,pattern = "\\.txt$",full.names = TRUE)
-        validate(need(length(txt_file) > 0, "ZIP contains no .txt file"))
-        print("txt_file[1]")
-        print(txt_file[1])
-        counts <- read.table(file = txt_file[1], header = TRUE,sep = "\t",row.names=1)
-      } else {counts = read.table(file = inFile3$datapath, header = TRUE,sep = "\t",row.names=1)}
-      
-    }
-    datatable(counts) 
-  })
-  
-  
-  output$results9 <- renderDataTable({  
-      counts = matrix(data=" ",nrow=2,ncol=2)
-      colnames(counts) = c(" "," ")
-      if (isTRUE(input$use_example) && is.null(input$file4)) {
-        counts  = read.delim("design_data_mrna_seq_read_counts.txt", header = TRUE, sep = "\t", row.names = 1)
-      }
-      if(isFALSE(input$use_example) && !is.null(input$file4)){
-      inFile4 = input$file4
-      counts = read.table(inFile4$datapath,header=TRUE,sep = "\t",row.names=1)
-      }
-      t(counts)
-  })
-  
-  build_data <- reactive( {
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- as.numeric(input$vars_num2)
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{ 
-      cervical = read.table(file = inFile11$datapath, header = TRUE,sep = "\t",row.names=1)
-      templates = read.table(file= inFile12$datapath, header = TRUE,sep = "\t",row.names=1)
-      # in_vars_num=4
-      # layers= c(1,2)
-      # templates = read.table(file ="training_test_design_matrix_ermes.txt", header = TRUE,sep = "\t",row.names=1)
-      # cervical = read.table(file ="Ion_AmpliSeq_Transcriptome_Expression_ERMES_results.txt", header = TRUE,sep = "\t",row.names=1)
-      templates = templates[,colnames(cervical)] #importante per ordinare correttamente 
-      class <- as.factor(as.character(templates[1,]))
-      # Si potrebbe dare questa qui sotto come opzione
-      vars <- sort(apply(cervical, 1, var, na.rm = TRUE), decreasing = TRUE) #highest gene-wise variances
-      data <- cervical[names(vars)[1: in_vars_num], ]
-      data = t(data)
-      class = as.list(class)
-      data = data.frame(data,class=unlist(class)) #importante unlist altrimenti neural net non funziona
-      data
-    }
-  })
-  
-  build_data.train <- reactive( {
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- as.numeric(input$vars_num2)
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_data())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{ 
-      templates = read.table(file= inFile12$datapath, header = TRUE,sep = "\t",row.names=1)
-      cervical = read.table(file = inFile11$datapath, header = TRUE,sep = "\t",row.names=1)
-      # in_vars_num=4
-      # layers= c(1,2)
-      # templates = read.table(file ="training_test_design_matrix_ermes.txt", header = TRUE,sep = "\t",row.names=1)
-      # cervical = read.table(file ="Ion_AmpliSeq_Transcriptome_Expression_ERMES_results.txt", header = TRUE,sep = "\t",row.names=1)
-      templates = templates[,colnames(cervical)] #importante per ordinare correttamente 
-      data <- build_data()
-      ind <- which( templates[2,]=="F")  
-      data.train <- (data[ -ind,]) #pick those samples from templates to select train samples with "-ind"
-      data.train
-    }
-  })
-  
-  build_data.test <- reactive( {
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- as.numeric(input$vars_num2)
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_data())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{ 
-      templates = read.table(file= inFile12$datapath, header = TRUE,sep = "\t",row.names=1)
-      cervical = read.table(file = inFile11$datapath, header = TRUE,sep = "\t",row.names=1)
-      # in_vars_num=4
-      # layers= c(1,2)
-      # templates = read.table(file ="training_test_design_matrix_ermes.txt", header = TRUE,sep = "\t",row.names=1)
-      # cervical = read.table(file ="Ion_AmpliSeq_Transcriptome_Expression_ERMES_results.txt", header = TRUE,sep = "\t",row.names=1)
-      data <- build_data()
-      templates = templates[,colnames(cervical)] #importante per ordinare correttamente 
-      ind <- which( templates[2,]=="F")  
-      data.test <- (data[ ind,]) #pick those samples from templates to select test samples with "ind"
-      data.test
-    }
-  })
-  
-  build_formula <- reactive( {
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_data.train())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{ 
-       data.train <- build_data.train()
-       gene_names <- colnames(data.train)[1:(length(colnames(data.train))-1)] #nomi dei geni
-       f <- as.formula(paste("class ~", paste(gene_names, collapse = " + ")))
-       f
-    }
-  })
-  
-  
-  build_network <- reactive( {
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_formula())
-    req(build_data.train())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{
-      f <- build_formula()
-      data.train <- build_data.train()
-      nn <- neuralnet(f,data = as.data.frame(data.train),hidden =  layers,linear.output = F,lifesign = 'full')
-      nn
-    }
-  })
-  
-  output$show_network <- renderPlot({  
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_network())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{
-      nn <-build_network()
-      plotnet(nn,col.hidden = 'darkgreen',     
-           col.hidden.synapse = 'darkgreen',
-           show.weights = T,
-           information = T,
-           fill = 'lightblue')
-    }
-  })
-  
-  
-  output$show_testing_results <- renderDataTable({  
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_network())
-    req(build_formula())
-    req(build_data.test())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{
-      #  pred <- predict(nn, data.test)
-      data.test <- build_data.test()
-      nn <-build_network()
-      pred <- predict(nn, data.test)
-      #labels = unique(as.character(data.test$class))
-      labels = levels(data.test$class)
-      true_values <- (data.test[,dim(data.test)[2]])
-      colnames(pred) = labels
-      predictions <- (data.frame(max.col(pred))[,1])
-      res = rbind(rbind(rownames(data.test),as.character(true_values)),labels[predictions])
-      res = t(res)
-      colnames(res) = c("ID", "true_values", "predictions")
-      table_res = table(res[,2], res[,3])
-      table_res = as.data.frame(table_res)
-      colnames(table_res) = c("true values", "predictions","frequency")
-      #table_res
-      t(res)
-      
-    }
-  })
-  
-  output$show_input <- renderDataTable({  
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    if (is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{
-      # by clicking the 'Run' button the code below is executed!
-      counts = read.table(inFile11$datapath,header=TRUE, row.names=1)
-      id=rownames(counts)
-      (cbind(id,counts))[1:4,]
-    }
-  })
-  
-  
-  output$show_design <- renderDataTable({  
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    if (is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{
-      # by clicking the 'Run' button the code below is executed!
-      counts = read.table(inFile12$datapath,header=TRUE,row.names=1)
-      id=rownames(counts)
-      cbind(id,counts)
-    }
-  })
-  
-  output$show_accuracy <- renderDataTable({  
-    inFile11 <- input$file11
-    inFile12 <- input$file12
-    layers_words <- input$text10
-    in_vars_num <- input$vars_num2
-    layers <- as.numeric(strsplit(layers_words," ")[[1]])
-    req(build_network())
-    req(build_formula())
-    req(build_data.test())
-    if (is.null(layers) || is.null(inFile11) || is.null(inFile12) || is.null(in_vars_num) || is.null(layers_words)){return(NULL)}else{
-      #  pred <- predict(nn, data.test)
-      data.test <- build_data.test()
-      nn <-build_network()
-      pred <- predict(nn, data.test)
-      check = as.numeric(data.test$class) == max.col(pred)
-      right_predictions = sum(check)
-      accuracy = (sum(check)/nrow(data.test))
-      
-      res = cbind(right_predictions,accuracy)
-      res2 =  cbind(nrow(data.test),res)
-      colnames(res2) = c("Total Comparisons","Correct Predictions","Accuracy")
-      as.data.frame(res2)
-    }
-  })
-  
-  output$show_result_summary <- renderDataTable({  
-    in_vars_num <- input$vars_num
-    in_vars_num = as.numeric(in_vars_num)
-    in_normtrans = "tmm-logcpm"
-    in_method = input$method
-    in_cross_val <- input$cross_val
-    in_cross_val = as.numeric(in_cross_val)
-    in_repeats_num <- input$repeats_num
-    in_repeats_num = as.numeric(in_repeats_num)
-    in_tuneLength <- input$tuneLength
-    in_tuneLength = as.numeric(in_tuneLength)
-    if (in_vars_num<=1000){
-      comparison = req(result_classification())
-      comparison = comparison[,-1]
-      right_predictions = sum(comparison[1,]==comparison[2,])
-      accuracy = round((right_predictions/dim(comparison)[2]),4)
-      res = cbind(right_predictions,accuracy)
-      res2 =  cbind(dim(comparison)[2],res)
-      res3 =  cbind(res2,in_method)
-      #res4 =  cbind(res3,in_normtrans)
-      res5 =  cbind(res3,in_cross_val)
-      res6 =  cbind(res5,in_repeats_num)
-      res7 =  cbind(res6,in_tuneLength)
-      res2 =  cbind(res7,in_vars_num)
-      colnames(res2) = c("Total Comparisons","Correct Predictions","Testing Accuracy","Method","Number of Folds", "Number of Repeats","Tune Length", "Highest Var Features")
-      res2 = as.data.frame(res2)
-      res2
-    }else{
-      res2= "Number of features greater then 500, Please, choose a number less then 500."
-      res2
-    }
-  })
-  
-  output$show_confu_matrix <- renderDataTable({ 
-    res = confu_matrix()
-    in_vars_num <- input$vars_num
-    in_vars_num = as.numeric(in_vars_num)
-    if (in_vars_num<=1000){
-       result = as.data.frame(res$conf_mat)
-       result
-    }else{
-       result = "Number of features greater then 500, Please, choose a number less then 500."
-    }
-
-  })
-  
-  output$show_complete_results <- renderDataTable({ 
-    res = confu_matrix()
-    result = res$complete_results[,-1]
-    round( result, 4)
-  })
-  
-  confu_matrix <- reactive({
-    in_vars_num <- input$vars_num
-    in_vars_num = as.numeric(in_vars_num)
-    res=NULL
-    conf_matrix=NULL
-    if (in_vars_num<=1000){
-    comparison = req(result_classification())
-    
-    comparison = comparison[,-1]
-    comparison_df <- data.frame(True = as.character(comparison[2,]), Predicted = as.character(comparison[1,]))
-    lvls <- sort(union(comparison_df$Predicted, comparison_df$True))
-    conf_mat <- table(Predicted = factor(comparison_df$Predicted, levels = lvls), True = factor(comparison_df$True, levels = lvls) )
- 
-    conf_matrix <- conf_mat 
-    
-    # Create confusion matrix: True (columns), Predicted (rows)
-    #print("Confusion Matrix:")
-    #print(conf_matrix)
-    
-    # Identify matching class labels (those that exist in both predicted and true)
-    matching_labels <- intersect(rownames(conf_matrix), colnames(conf_matrix))
-    
-    # Sum of correct predictions = sum of diagonal elements for matching labels
-    correct_predictions <- sum(sapply(matching_labels, function(label) conf_matrix[label, label]))
-    
-    # Total number of predictions = sum of all elements
-    total_predictions <- sum(conf_matrix)
-    
-    # Calculate accuracy
-    accuracy <- correct_predictions / total_predictions
-
-    all_classes <- union(rownames(conf_matrix), colnames(conf_matrix))
-    
-    # Accuracy
-    #print('accuracy')
-    #print( accuracy)
-   
-    # Per-class precision and recall
-    precision <- diag(conf_mat) / rowSums(conf_mat) # Precisione = TP / (TP + FP) 
-    recall <- diag(conf_mat) / colSums(conf_mat) #  Recall = TP / (TP + FN) 
-    #Recall is vital when the cost of missing a positive case (a false negative) is high, such as in medical screening for diseases or fraud detection
-    
-    # Build final results table
-    results_table <- data.frame(
-      Class = all_classes,
-      Precision = round(precision[all_classes], 7),
-      Recall = round(recall[all_classes], 7)
-    )
-    res = results_table
-    
-    }else{
-      results_table= "Number of features greater then 500, Please, choose a number less then 500."
-      res = results_table
-    }
-    list(complete_results = res, conf_mat = conf_matrix)
-  })
-  
-  confu_matrix2 <- reactive({
-
-      comparison = req(result_classification())
-      comparison = comparison[,-1]
-      comparison_df <- data.frame(True = as.character(comparison[2,]), Predicted = as.character(comparison[1,]))
-      lvls <- sort(union(comparison_df$Predicted, comparison_df$True))
-      conf_mat <- table(Predicted = factor(comparison_df$Predicted, levels = lvls), True = factor(comparison_df$True, levels = lvls) )
-      df = as.data.frame(conf_mat)
-      
-      expanded <- df[rep(seq_len(nrow(df)), df$Freq), 1:2]
-      expanded$True <- factor(expanded$True, levels = lvls)
-      expanded$Predicted <- factor(expanded$Predicted, levels = lvls)
-      
-      # Confusion matrix + metrics
-      cm <- caret::confusionMatrix(expanded$Predicted, expanded$True)
-      list(by_class_res = cm$byClass, overall_res = cm$overall)
-
-  })
-  
-
-  output$show_by_class_results <- renderDataTable({ 
-    res = confu_matrix2()
-    round(res$by_class_res,4)
-  })
-  by_class_results <- reactive({ 
-    res = req(confu_matrix2())
-    round(res$by_class_res,4)
-  })
-  # Downloadable csv of selected dataset ----
-  output$download_by_class_results <- downloadHandler(
-    filename = function() {
-      paste("class_results_",input$file3,"_",input$file4,"_method_",input$method,"_predictors_",input$vars_num,"_fold_",
-            input$cross_val,"_repeats_",input$repeats_num,"_tuneLength_",input$tuneLength,".txt", sep = "")
-    },
-    content = function(file) {
-      write.table(by_class_results(), file, row.names = TRUE, quote= FALSE, sep = "\t")
-    }
-  )
-  
-  output$show_overall_results <- renderDataTable({ 
-    res = confu_matrix2()
-    values = res$overall
-    round(as.data.frame(values),4)
-  })
-  
-  output$show_overall_results_plot <- renderPlotly({
-    res = req(confu_matrix2())
-    p <- plot_ly(y = round(res$overall,4), x= c("Accuracy","Kappa","AccuracyLower","AccuracyUpper","AccuracyNull","AccuracyPValue","McnemarPValue"),  type= 'bar',
-                 marker = list(size = 10, color = 'blue',
-                               line = list(color = 'blue',width = 2))
-    )
-    p <- layout(p,title = "Bar Plot", 
-                xaxis = list(title = ''), yaxis = list(title = ''))
-    p
-  })
-  
-  overall_results <- reactive({ 
-    res = req(confu_matrix2())
-    round(as.data.frame(res$overall),4)
-  })
-  
-  # Downloadable csv of selected dataset ----
-  output$download_overall_results <- downloadHandler(
-    filename = function() {
-      paste("global_results_",input$file3,"_",input$file4,"_method_",input$method,"_predictors_",input$vars_num,"_fold_",
-            input$cross_val,"_repeats_",input$repeats_num,"_tuneLength_",input$tuneLength,".txt", sep = "")
-    },
-    content = function(file) {
-      write.table(overall_results(), file, row.names = TRUE, quote= FALSE, sep = "\t")
-    }
-  )
-  
-  output$show_result_classification <- renderDataTable({ 
-    in_vars_num <- input$vars_num
-    in_vars_num = as.numeric(in_vars_num)
-    if (in_vars_num<=1000){
-    comparison = req(result_classification())
-    res=t(comparison)
-    colnames(res) = res[1,]
-    res = res[-1,]
-    }else{
-      res= "Number of features greater then 500, Please, choose a number less then 500."
-      res
-    }
-    res
-  })
-  
-
-  output$show_training_results <- renderDataTable({ 
-    req(results2())
-    in_method = input$method
-    discrete_classifiers = c("PLDA", "PLDA2", "NBLDA")
-    voom_classifiers = c("voomDLDA", "voomDQDA", "voomNSC")
-    res=NULL
-    if(in_method == "voomNSC") {res = round(results2()$trained_fit@finalModel$model$modelRes,4)}
-    if((in_method == "voomDLDA")||(in_method == "voomDQDA") || (in_method == "PLDA")){
-      res = as.data.frame(round(results2()$trained_fit@finalModel$accuracy,7))
-      colnames(res)="Training Accuracy"
-    }
-    if( !is.element(in_method, discrete_classifiers) && !is.element(in_method, voom_classifiers)){res = round(results2()$trained_fit,7)}
-    res
-  })
-  
-  output$cmPlot <- renderPlotly({
-    res = confu_matrix()
-    df = as.data.frame(res$conf_mat)
-    cm <- xtabs(Freq ~ True + Predicted, data = df)
-    total <- sum(cm)
-    
-    # Base heatmap
-    p <- plot_ly(
-      x = colnames(cm),
-      y = rownames(cm),
-      z = cm,
-      type = "heatmap",
-      colors = colorRamp(c("#D6EAF8", "#2E86C1")),
-      hoverinfo = "x+y+z"
-    )
-    
-    # Add annotations (count + % of total)
-    annotations <- list()
-    for (i in 1:nrow(cm)) {
-      for (j in 1:ncol(cm)) {
-        count <- cm[i, j]
-        perc <- round(100 * count / total, 1)  # % of total
-        annotations <- c(annotations, list(
-          list(
-            x = colnames(cm)[j],
-            y = rownames(cm)[i],
-            text = paste0(count, " (", perc, "%)"),
-            showarrow = FALSE,
-            font = list(color = "white", size = 12)
-          )
-        ))
-      }
-    }
-    p <- layout(
-      p,
-      title = "Confusion Matrix Heatmap",
-      xaxis = list(title = "Predicted"),
-      yaxis = list(title = "True"),
-      annotations = annotations
-    )
-    p
-  })
-  
-  output$costPlot <- renderPlotly({
-    req(results2())
-    in_method = input$method
-    discrete_classifiers = c("PLDA", "PLDA2", "NBLDA")
-    voom_classifiers = c("voomDLDA", "voomDQDA", "voomNSC")
-    if(is.element(in_method, voom_classifiers) || is.element(in_method, discrete_classifiers)){
-      p <- plot(results2()$fit)
-    }else{
-    res = trained(results2()$fit)[[4]]
-    Training_cicles = (1:dim(res)[1])
-    res = cbind(Training_cicles,res)
-    p <- plot_ly(data = res, y = ~Accuracy, x = ~Training_cicles,  type= 'scatter', mode= 'lines+markers',
-                   marker = list(size = 10, color = 'rgba(255, 182, 193, .9)',
-                   line = list(color = 'rgba(152, 0, 0, .8)',width = 2))
-                )
-    p <- layout(p,title = "Training Accuracy values across the training cicles", 
-                xaxis = list(title = 'Training Cicles'), yaxis = list(title = 'Training Accuracy'))
-    }
-    p
-  })
-  
-  dendroPlotfun <- function(x=x,flag=flag){
-    x = log10(x+1)
-    counts <- x
-    #print("Clustering!")
-    #x <- normalize.quantiles(as.matrix(x), copy = TRUE)
-    colnames(x) <- colnames(counts)
-    rownames(x) <- rownames(counts)
-    
-    clustering_used_method <- "ward.D"
-    distance_used_method <- "euclidean"
-    
-    hclustfunc <- function(x) hclust(x, method = clustering_used_method)
-    distfunc <- function(x) dist(x, method = distance_used_method)
-    
-    fit <- hclustfunc(distfunc(t(x)))
-    
-    # Convert hclust to dendrogram and then to dendrogram segments
-    dend <- as.dendrogram(fit)
-    if(flag=="FALSE"){
-      p <- ggdendrogram(dend , rotate = FALSE, size = 2) + 
-        labs(title = "Dendrogram on your input file")
-    }else{
-      p <- ggdendrogram(dend , rotate = FALSE, size = 2) + 
-        labs(title = "Dendrogram on the SAMPLE FILE")
-    }
-    fig=ggplotly(p)
-    return(fig)
   }
-  
-  output$dendroPlot2 <- renderPlotly({
-    fig=NULL
-    if (isTRUE(input$use_example) && is.null(input$file3)) {
-       x  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
-       fig = dendroPlotfun(x=x,flag=TRUE)
-    }else{ #use an external file
-        inFile3 <- input$file3
-        x = read.table(file = inFile3$datapath, header = TRUE,sep = "\t",row.names=1)
-        print(x[1:3,1:3])
-        fig = dendroPlotfun(x=x,flag=FALSE)
-    }
-    fig
-  })
-  
-  
-  output$explore_methods <- renderDataTable({ 
-    inFile1 <- input$file1
-    inFile2 <- input$file2
-    cervical = NULL
-    templates = NULL
-      if (isTRUE(input$use_example) && is.null(inFile1) && is.null(inFile2)) {
-        cervical  = read.delim(gzfile("data_mrna_seq_read_counts.txt.gz"), header = TRUE, sep = "\t", row.names = 1)
-        templates = read.delim("design_data_mrna_seq_read_counts.txt", header = FALSE, sep = "\t", row.names = 1)
-      }else{ #use an external file
 
+  ## Run an expression and turn errors into a visible validation message.
+  safely <- function(expr) {
+    tryCatch(expr, error = function(e) validate(need(FALSE, conditionMessage(e))))
+  }
 
-    cervical = read.table(file = inFile1$datapath, header = TRUE,sep = "\t",row.names=1)
-    templates = read.table(file= inFile2$datapath, header = FALSE,sep = "\t",row.names=1)
-      }
-    
-    comparison=NULL
-    in_method_vector <- c('cforest','RRF','svmRadial','bagFDA','bayesglm','amdai','sparseLDA','lda','hda','nnet',
-                      'pcaNNet','kknn','avNNet','glmnet','ctree','treebag','BstLm','bstSm','rpart',
-                       "mlp","pam")
-    in_normtrans <- "tmm-logcpm"
-    in_repeats_num <- 1
-    in_vars_num  <- 20
-    in_tuneLength <- 1
-    in_cross_val <- 4
-    temp_results = list(in_method=NULL, in_vars_num=NULL, in_tuneLength=NULL, in_cross_val=NULL, accuracy=NULL)
-    results=NULL
-    class <- data.frame(condition = factor( as.character(templates[2,]) ))
-    set.seed(2128)
-    vars <- sort(apply(cervical, 1, var, na.rm = TRUE), decreasing = TRUE) #highest gene-wise variances
-    data <- cervical[names(vars)[1: in_vars_num], ]
-    ind <- which( templates[3,]=="F")  #pick those samples from templates to select the test and train samples
-    data.train <- as.matrix(data[ ,-ind] + 1)
-    data.test <- as.matrix(data[ ,ind] + 1)
-    classtr <- data.frame(condition = class[-ind, ])
-    classts <- data.frame(condition = class[ind, ])
-    data.trainS4 = DESeqDataSetFromMatrix(countData = data.train, colData = classtr,design = formula(~condition))
-    data.testS4 = DESeqDataSetFromMatrix(countData = data.test, colData = classts,design = formula(~condition))
-    #ctrl.continuous <- trainControl   (method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num)
-    # Define control lists.
-    ctrl.continuous <- trainControl   (method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num)
-    ctrl.discrete   <- discreteControl(method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num,tuneLength = in_tuneLength)
-    ctrl.voom       <- voomControl    (method = "repeatedcv", number = in_cross_val, repeats = in_repeats_num,tuneLength = in_tuneLength)
-    discrete_classifiers = c("PLDA", "PLDA2", "NBLDA")
-    voom_classifiers = c("voomDLDA", "voomDQDA", "voomNSC")
-    fit=NULL
-    withProgress(message = 'Running, Please Wait!', detail = 'This may take a while...',  value = 0, {
-    i=0 # i is for the progressing bar
-    for(in_method  in in_method_vector){
-      temp_results$in_method = in_method
-      temp_results$in_vars_num = in_vars_num
-      temp_results$in_tuneLength = in_tuneLength
-      temp_results$in_cross_val = in_cross_val
-      print(paste("in_method: ", in_method,sep=""))
-      if (is.element(in_method, discrete_classifiers)){
-        print("discrete classifiers")
-        fit <- classify(data = data.trainS4, method = in_method, normalize = "cpm", ref = templates[2,3], control = ctrl.discrete)
-      }else if(is.element(in_method, voom_classifiers)){
-        fit <- classify(data = data.trainS4, method = in_method, preProcessing = in_normtrans, ref = templates[2,3],tuneLength = in_tuneLength, control = ctrl.voom)
-      }else{
-        fit <- classify(data = data.trainS4, method = in_method, preProcessing = in_normtrans, ref = templates[2,3],tuneLength = in_tuneLength, control = ctrl.continuous)
-      }
-      #fit <- classify(data = data.trainS4, method = in_method, preProcessing = in_normtrans, ref = templates[2,1],tuneLength = in_tuneLength, control = ctrl.continuous)
-      pred.svm = predict(fit, data.testS4)
-      predicted_classes <- relevel(pred.svm, ref = templates[2,3])
-      actual_classes    <- relevel(classts$condition, ref = templates[2,3])
-      comparison = rbind(as.character(predicted_classes),as.character(actual_classes))
-      comparison = cbind(c("predicted classes","true classes"),comparison)
-      colnames(comparison) = c("classes" , colnames(data.test))
-      comparison_no_first_col = comparison[,-1] #togli la prima colonna perchè sono solo i nomi delle variabili
-      #trained_fit= MLSeq::trained(fit)[[4]]
-      trained_fit=NULL
-      if(is.element(in_method, voom_classifiers) || is.element(in_method, discrete_classifiers)){
-        trained_fit= MLSeq::trained(fit)
-      }else{
-        trained_fit= MLSeq::trained(fit)[[4]]
-      }
-      comparison = comparison_no_first_col
-      comparison_df <- data.frame(True = as.character(comparison[2,]), Predicted = as.character(comparison[1,]))
-      lvls <- sort(union(comparison_df$Predicted, comparison_df$True))
-      conf_mat <- table(Predicted = factor(comparison_df$Predicted, levels = lvls), True = factor(comparison_df$True, levels = lvls) )
-      df = as.data.frame(conf_mat)
-      expanded <- df[rep(seq_len(nrow(df)), df$Freq), 1:2]
-      expanded$True <- factor(expanded$True, levels = lvls)
-      expanded$Predicted <- factor(expanded$Predicted, levels = lvls)
-      cm <- caret::confusionMatrix(expanded$Predicted, expanded$True)
-      accuracy = round(sum(comparison_no_first_col[1,]==comparison_no_first_col[2,])/dim(comparison_no_first_col)[2],4)
-      print(paste("Testing Accuracy: ", accuracy, sep=""))
-      temp_results$accuracy = accuracy
-      results = rbind(results, temp_results)
-      by_class_res = cm$byClass
-      overall_res = cm$overall
-      
-      # Increment the progress bar, and update the detail text. 
-      # length(in_method_vector) is the number of times we'll go through the loop
-      i=round(i + 1/length(in_method_vector),3)
-      print(i)
-      incProgress(1/length(in_method_vector), detail = paste("\n  ",i*100 -1, "% completed!"))
-      # Pause for 0.1 seconds to simulate a long computation.
-      Sys.sleep(0.0005)
-    
-    }
-    res = (as.data.frame(results))
-    res=data.frame(unlist(res$in_method), unlist(res$in_vars_num), unlist(res$in_tuneLength), unlist(res$in_cross_val), unlist(res$accuracy))
-    res[which( max(res$unlist.res.accuracy.)==res$unlist.res.accuracy. ),]
-    sort(res$unlist.res.accuracy.)
-    res = res %>% arrange(desc(unlist.res.accuracy.))
-    colnames(res) = c("method", "number of predictors", "training cicles", "cross validation folds","test accuracy")
+  num <- function(x) as.numeric(x)
 
-
+  ## In observers a validation message would not be shown anywhere: show
+  ## errors as a notification instead.
+  notify <- function(expr) {
+    tryCatch(expr, error = function(e) {
+      showNotification(conditionMessage(e), type = "error", duration = 12)
+      NULL
     })
-    res
-    
+  }
+
+  ## Genes requested in a tab (sfx "" or "2"): mode for run_edaca(), the genes
+  ## of a list and a description for summaries and reports.
+  resolve_gene_request <- function(sfx) {
+    inp <- function(x) input[[paste0(x, sfx)]]
+    switch(inp("selector") %||% "variance",
+      variance = list(mode = "variance", genes = NULL, source = NULL),
+      preset = {
+        p <- preset_genes(inp("preset"))
+        list(mode = "list", genes = p$genes, source = p$description)
+      },
+      msigdb = {
+        sets <- inp("msig_sets")
+        if (!length(sets)) stop("Search and select at least one MSigDB gene set.")
+        list(mode = "list", genes = genes_from_sets(sets),
+             source = sprintf("MSigDB gene set(s) %s", paste(sets, collapse = " + ")))
+      },
+      pred_list = list(mode = "list", genes = parse_gene_text(inp("predictor_list")),
+                       source = "a user-supplied gene list"))
+  }
+
+  ## Description of a predefined list and search box of MSigDB, for both tabs.
+  for (sfx in c("", "2")) local({
+    sfx <- sfx
+    output[[paste0("preset_info", sfx)]] <- renderUI({
+      p <- edaca_gene_presets[[input[[paste0("preset", sfx)]]]]
+      req(p)
+      n <- if (!is.null(p$genes)) length(p$genes) else
+        tryCatch(length(genes_from_sets(p$sets)), error = function(e) NA)
+      hint(sprintf("Source: %s%s. %s", p$source,
+                   if (!is.null(p$sets)) sprintf(" (%s)", paste(p$sets, collapse = " + ")) else "",
+                   if (is.na(n)) "The gene set will be loaded from MSigDB when the model is trained."
+                   else sprintf("%d genes before matching them to your data.", n)))
+    })
+    output[[paste0("msig_sets_ui", sfx)]] <- renderUI({
+      q <- input[[paste0("msig_query", sfx)]]
+      if (is.null(q) || nchar(trimws(q)) < 3) return(hint("Type at least 3 letters to search."))
+      hits <- tryCatch(search_gene_sets(q, input[[paste0("msig_collection", sfx)]]),
+                       error = function(e) structure(character(0), msg = conditionMessage(e)))
+      if (!is.null(attr(hits, "msg"))) return(div(class = "shiny-output-error-validation", attr(hits, "msg")))
+      if (!length(hits)) return(hint("No gene set matches these keywords in this collection."))
+      selectizeInput(paste0("msig_sets", sfx), sprintf("Matching gene sets (%d):", length(hits)),
+                     choices = hits, multiple = TRUE)
+    })
   })
 
+  ## Positive class selector: shown only for two-class problems, the only case
+  ## in which the choice changes any metric (see fit_edaca_model()).
+  positive_selector <- function(id, v) {
+    cls <- sort(unique(v$design$class))
+    if (length(cls) == 2) {
+      selectInput(id, "Positive class (two-class problems):", choices = cls, selected = cls[1])
+    } else {
+      helpText(sprintf("%d classes: no positive class is needed (per-class metrics are one-vs-rest).",
+                       length(cls)))
+    }
+  }
+
+  ## Selector of the classes to exclude, built from the design file.
+  ## Classes listed in edaca_default_excluded_classes are pre-selected.
+  exclude_selector <- function(id, raw) {
+    cls <- sort(unique(stats::na.omit(raw$design$class)))
+    selectizeInput(id, "Classes to exclude from the analysis:",
+                   choices = cls,
+                   selected = intersect(edaca_default_excluded_classes, cls),
+                   multiple = TRUE)
+  }
+
+  ## ---- Tab 1: data ----------------------------------------------------------
+
+  raw1 <- reactive(safely(load_raw(input$use_example, input$file3, input$file4)))
+
+  output$exclude_ui <- renderUI(exclude_selector("exclude_classes", raw1()))
+  output$positive_ui <- renderUI(positive_selector("positive_class", checked1()))
+
+  checked1 <- reactive({
+    r <- raw1()
+    safely(validate_inputs(r$counts, r$design, cv_folds = num(input$cross_val),
+                           exclude_classes = input$exclude_classes))
+  })
+
+  output$data_report <- renderText(format_data_report(checked1()))
+
+  output$results8 <- renderDT({
+    datatable(raw1()$counts, options = list(scrollX = TRUE, pageLength = 10))
+  })
+
+  output$results9 <- renderDT({
+    d <- raw1()$design
+    datatable(data.frame(sample = d$sample, class = d$class, train = d$train),
+              options = list(pageLength = 10))
+  })
+
+  ## ---- Tab 1: training and test ---------------------------------------------
+
+  results2 <- eventReactive(input$run, {
+    v <- checked1()
+    g <- safely(resolve_gene_request(""))
+    withProgress(message = "Training and testing, please wait...", value = 0.2, {
+      safely(run_edaca(
+        v, method = input$method,
+        gene_mode = g$mode, n_genes = num(input$vars_num), gene_list = g$genes,
+        cv_folds = num(input$cross_val), cv_repeats = num(input$repeats_num),
+        tune_length = num(input$tuneLength), seed = num(input$seed),
+        positive = input$positive_class, gene_source = g$source))
+    })
+  })
+
+  ## show the results as soon as a run ends
+  observeEvent(results2(), updateTabsetPanel(session, "results_tabs", selected = "2 · Results"))
+
+  ## ---- Tab 1: plain-language results ----------------------------------------
+
+  output$plain_summary <- renderUI({
+    r <- results2()
+    HTML(paste0("<p>", htmltools::htmlEscape(plain_summary(r)), "</p>", collapse = ""))
+  })
+
+  output$glossary <- renderUI({
+    tags$ul(lapply(edaca_glossary, tags$li))
+  })
+
+  output$download_report <- downloadHandler(
+    filename = function() {
+      p <- results2()$params
+      sprintf("EDACA_report_%s_%s_seed%d.html", raw1()$name, p$method, p$seed)
+    },
+    content = function(file) {
+      html <- build_html_report(results2(), data_report = format_data_report(checked1()),
+                                importance = importance_rv(), enrichment = enrichment_rv())
+      writeLines(html, file, useBytes = TRUE)
+    }
+  )
+
+  ## ---- Tab 1: genes -------------------------------------------------------------
+
+  importance_rv <- reactiveVal(NULL)
+  enrichment_rv <- reactiveVal(NULL)
+  observeEvent(results2(), { importance_rv(NULL); enrichment_rv(NULL) })
+
+  observeEvent(input$run_importance, {
+    r <- results2()
+    withProgress(message = "Computing gene importance...", value = 0.3, {
+      imp <- notify(gene_importance(r, input$imp_method))
+      if (!is.null(imp)) importance_rv(imp)
+    })
+  })
+
+  importance_or_variance <- reactive({
+    imp <- importance_rv()
+    if (!is.null(imp)) return(imp)
+    r <- results2()
+    ## before importance is computed: genes in variance order (as selected)
+    ann <- annotate_genes(r$prep$genes)
+    data.frame(gene_id = ann$gene_id, label = ann$label, stringsAsFactors = FALSE)
+  })
+
+  output$importance_note <- renderText({
+    imp <- importance_rv()
+    validate(need(imp, "Train a model, then click 'Compute gene importance'."))
+    sprintf("%d genes ranked by %s. Importance is scaled from 0 (least) to 100 (most important); 'highest_in' is the class with the highest mean expression.",
+            nrow(imp), attr(imp, "method"))
+  })
+
+  output$importance_plot <- renderPlotly({
+    imp <- importance_rv(); req(imp)
+    top <- utils::head(imp, 25)
+    top$label <- factor(top$label, levels = rev(unique(top$label)))
+    plot_ly(top, x = ~importance, y = ~label, color = ~highest_in, type = "bar", orientation = "h",
+            text = ~paste0(gene_id, "<br>highest in ", highest_in), hoverinfo = "text+x") %>%
+      layout(title = "Top 25 genes", xaxis = list(title = "Importance (0-100)"),
+             yaxis = list(title = ""), legend = list(title = list(text = "Highest in")))
+  })
+
+  output$importance_table <- renderDT({
+    imp <- importance_rv(); req(imp)
+    show <- imp
+    show$gene <- ifelse(is.na(show$link), htmltools::htmlEscape(show$label),
+                        sprintf('<a href="%s" target="_blank">%s</a>', show$link, htmltools::htmlEscape(show$label)))
+    show <- show[, c("rank", "gene", "gene_id", "importance", "highest_in",
+                     grep("^mean_logCPM_", names(show), value = TRUE))]
+    datatable(show, escape = FALSE, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE))
+  })
+
+  output$download_importance <- downloadHandler(
+    filename = function() sprintf("EDACA_gene_importance_%s_%s.txt", raw1()$name, results2()$params$method),
+    content = function(file) utils::write.table(importance_rv(), file, sep = "\t", quote = FALSE, row.names = FALSE)
+  )
+
+  output$gene_choice_ui <- renderUI({
+    g <- importance_or_variance()
+    selectizeInput("gene_choice", "Gene:", choices = stats::setNames(g$gene_id, g$label),
+                   selected = g$gene_id[1])
+  })
+
+  output$gene_boxplot <- renderPlotly({
+    r <- results2(); req(input$gene_choice, input$gene_choice %in% r$prep$genes)
+    d <- gene_expression_by_class(r, input$gene_choice)
+    lab <- annotate_genes(input$gene_choice)$label
+    plot_ly(d, x = ~class, y = ~logCPM, color = ~set, type = "box", boxpoints = "all",
+            jitter = 0.4, pointpos = 0, text = ~sample, hoverinfo = "text+y") %>%
+      layout(boxmode = "group", title = sprintf("%s: expression by class", lab),
+             xaxis = list(title = ""), yaxis = list(title = "log2 CPM"))
+  })
+
+  observeEvent(input$run_enrichment, {
+    r <- results2()
+    imp <- importance_rv()
+    if (is.null(imp)) {
+      showNotification("Compute gene importance first.", type = "warning")
+      return()
+    }
+    withProgress(message = "Running pathway enrichment...", value = 0.3, {
+      gs <- notify(load_gene_sets(input$enr_collection))
+      if (is.null(gs)) return()
+      top <- utils::head(imp$gene_id, input$enr_top)
+      enr <- notify(enrichment_test(top, r$prep$kept, gs))
+      if (is.null(enr)) return()
+      attr(enr, "description") <- sprintf(
+        "Top %d genes (%s) tested against the %d genes expressed in the training samples; collection: %s.",
+        length(top), attr(imp, "method"), length(r$prep$kept),
+        names(edaca_collections)[match(input$enr_collection, edaca_collections)])
+      enrichment_rv(enr)
+    })
+  })
+
+  output$enrichment_note <- renderText({
+    enr <- enrichment_rv()
+    validate(need(!is.null(enr), "Compute gene importance, then click 'Run enrichment'."))
+    paste(c(attr(enr, "description"),
+            if (nrow(enr) == 0) "No gene set contains at least 2 of the top genes."
+            else sprintf("Gene sets with FDR < 0.05: %d of %d tested.", sum(enr$FDR < 0.05), nrow(enr)),
+            "Note: the model genes were chosen among the most variable genes, so some enrichment can reflect that choice as well as the classes."),
+          collapse = "\n")
+  })
+
+  output$enrichment_table <- renderDT({
+    enr <- enrichment_rv(); req(enr, nrow(enr) > 0)
+    datatable(enr, rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE))
+  })
+
+  ## ---- Tab 1: samples -----------------------------------------------------------
+
+  umap_result <- reactive({
+    r <- results2()
+    withProgress(message = "Computing UMAP...", value = 0.4,
+                 safely(compute_training_umap(r$prep, r$pca, seed = r$params$seed)))
+  })
+
+  output$pca_plot <- renderPlotly({
+    r <- results2()
+    validate(need(r$pca, "The sample map could not be computed for this run."))
+    pca <- r$pca
+    pred <- r$test$predictions
+    if (identical(input$map_type, "umap")) {
+      u <- umap_result()
+      tr_xy <- u$train_coords
+      te_xy <- safely(project_umap(u, dds_counts(r$prep$test), seed = r$params$seed))
+      axis_x <- "UMAP 1"; axis_y <- "UMAP 2"
+    } else {
+      tr_xy <- pca$train_scores[, 1:2]
+      te_xy <- project_pca(pca, dds_counts(r$prep$test))$scores[, 1:2]
+      ve <- pca$var_explained
+      axis_x <- sprintf("PC1 (%.1f%% of variance)", 100 * ve[1])
+      axis_y <- sprintf("PC2 (%.1f%% of variance)", 100 * ve[2])
+    }
+    te <- list(scores = te_xy)
+    d <- rbind(
+      data.frame(PC1 = tr_xy[, 1], PC2 = tr_xy[, 2], sample = rownames(pca$train_scores),
+                 class = pca$train_class, set = "training", wrong = FALSE, predicted = NA_character_),
+      data.frame(PC1 = te$scores[, 1], PC2 = te$scores[, 2], sample = pred$sample,
+                 class = pred$true_class, set = "test",
+                 wrong = pred$true_class != pred$predicted_class, predicted = pred$predicted_class))
+    d$hover <- ifelse(d$set == "test",
+                      sprintf("%s (test)<br>true: %s<br>predicted: %s", d$sample, d$class, d$predicted),
+                      sprintf("%s (training)<br>class: %s", d$sample, d$class))
+    plot_ly(d, x = ~PC1, y = ~PC2, color = ~class, symbol = ~set, symbols = c("diamond", "circle"),
+            text = ~hover, hoverinfo = "text", type = "scatter", mode = "markers",
+            marker = list(size = 8, opacity = 0.8)) %>%
+      add_markers(data = d[d$wrong, ], x = ~PC1, y = ~PC2, inherit = FALSE, name = "misclassified (test)",
+                  marker = list(size = 15, color = "rgba(0,0,0,0)", line = list(color = "black", width = 2)),
+                  hoverinfo = "skip") %>%
+      layout(xaxis = list(title = axis_x), yaxis = list(title = axis_y))
+  })
+
+  output$heatmap_plot <- renderPlotly({
+    r <- results2()
+    g <- importance_or_variance()
+    genes <- utils::head(g$gene_id, input$heat_n)
+    h <- heatmap_matrix(r, genes)
+    labels <- make.unique(g$label[match(rownames(h$z), g$gene_id)])
+    ## class boundaries as vertical lines with labels on top
+    runs <- rle(h$info$class)
+    ends <- cumsum(runs$lengths); starts <- c(1, utils::head(ends, -1) + 1)
+    shapes <- lapply(utils::head(ends, -1), function(e) list(type = "line", x0 = e + 0.5, x1 = e + 0.5,
+                                                             y0 = -0.5, y1 = nrow(h$z) - 0.5,
+                                                             line = list(color = "black", width = 2)))
+    ann <- lapply(seq_along(runs$values), function(i) list(x = (starts[i] + ends[i]) / 2, y = nrow(h$z) - 0.5,
+                                                           text = runs$values[i], showarrow = FALSE,
+                                                           yanchor = "bottom", font = list(size = 13)))
+    for (i in seq_along(ann)) ann[[i]]$y <- -0.5         # top edge (y axis reversed)
+    hover <- outer(labels, seq_len(ncol(h$z)), function(gl, j)
+      sprintf("%s<br>%s (%s, %s)", gl, h$info$sample[j], h$info$class[j], h$info$set[j]))
+    plot_ly(x = seq_len(ncol(h$z)), y = labels, z = h$z, type = "heatmap",
+            colors = colorRamp(c("#2166AC", "#F7F7F7", "#B2182B")), zmin = -3, zmax = 3,
+            text = hover, hoverinfo = "text+z", colorbar = list(title = "z-score")) %>%
+      layout(shapes = shapes, annotations = ann,
+             xaxis = list(title = "Samples (ordered by class)", showticklabels = FALSE),
+             yaxis = list(title = "", autorange = "reversed"),
+             margin = list(t = 60))
+  })
+
+  output$summaryTrain <- renderPrint({
+    MLSeq::trained(results2()$fit)
+  })
+
+  output$show_training_results <- renderDT({
+    tab <- training_table(results2()$fit)
+    num_cols <- vapply(tab, is.numeric, logical(1))
+    tab[num_cols] <- lapply(tab[num_cols], round, 4)
+    datatable(tab, options = list(scrollX = TRUE))
+  })
+
+  output$costPlot <- renderPlotly({
+    tr <- MLSeq::trained(results2()$fit)
+    validate(need(inherits(tr, "train"),
+                  "This plot is available for the caret-based algorithms; count-based algorithms are tuned internally by MLSeq."))
+    res <- tr$results
+    pars <- names(tr$bestTune)
+    ## Each point is one hyperparameter setting, not a training iteration.
+    ## With a single numeric hyperparameter (e.g. mtry, cost, k) it is used as
+    ## the x axis (log scale when its values span more than a factor of 20);
+    ## otherwise points are numbered and the setting is shown on hover.
+    one_num <- length(pars) == 1 && is.numeric(res[[pars]])
+    if (one_num) {
+      res <- res[order(res[[pars]]), ]
+      res$x <- res[[pars]]
+      x_title <- sprintf("Hyperparameter value: %s", pars)
+      x_type <- if (all(res$x > 0) && max(res$x) / min(res$x) > 20) "log" else "linear"
+    } else {
+      res$x <- seq_len(nrow(res))
+      x_title <- sprintf("Hyperparameter setting (%s)", paste(pars, collapse = ", "))
+      x_type <- "linear"
+    }
+    res$setting <- apply(res[pars], 1, function(r) paste(pars, "=", trimws(r), collapse = ", "))
+    best <- merge(tr$bestTune, res)
+    plot_ly(res, x = ~x, text = ~setting, hoverinfo = "text+y") %>%
+      add_trace(y = ~Kappa, name = "Kappa (mean ± SD over folds)", type = "scatter",
+                mode = "lines+markers", error_y = list(array = ~KappaSD)) %>%
+      add_trace(y = ~Accuracy, name = "Accuracy (mean ± SD over folds)", type = "scatter",
+                mode = "lines+markers", error_y = list(array = ~AccuracySD)) %>%
+      add_markers(data = best, x = ~x, y = ~Kappa, name = "Selected setting",
+                  marker = list(size = 14, symbol = "star", color = "black"),
+                  error_y = NULL) %>%
+      layout(title = "Cross-validated performance for each hyperparameter setting",
+             xaxis = list(title = x_title, type = x_type),
+             yaxis = list(title = "Cross-validated value"))
+  })
+
+  output$summary <- renderText({
+    r <- results2()
+    p <- r$params
+    pred <- r$test$predictions
+    n_right <- sum(pred$true_class == pred$predicted_class)
+    predictor_info <- if (p$gene_mode == "variance") {
+      sprintf("Number of predictors with the highest variance (training samples): %d", p$n_genes)
+    } else {
+      sprintf("Predictors used (%d, from %s): %s", p$n_genes, p$gene_source %||% "a gene list",
+              paste(r$prep$genes, collapse = ", "))
+    }
+    paste(c(
+      sprintf("You picked the algorithm: %s", p$method),
+      describe_positive(p$positive, p$levels),
+      predictor_info,
+      sprintf("Cross Validation Fold: %d", p$cv_folds),
+      sprintf("Number of Repeats: %d", p$cv_repeats),
+      sprintf("Tuning grid size (values tried for each hyperparameter): %d", p$tune_length),
+      sprintf("Random seed: %d", p$seed),
+      sprintf("Cross-validated kappa (training set): %.4f", r$cv$cv_kappa),
+      sprintf("Total Comparisons: %d", nrow(pred)),
+      sprintf("Right predictions: %d", n_right),
+      sprintf("Wrong predictions: %d", nrow(pred) - n_right),
+      sprintf("Testing Accuracy: %.4f", n_right / nrow(pred)),
+      sprintf("Testing Kappa: %.4f", r$test$overall["Kappa"]),
+      sprintf("Testing Balanced Accuracy (mean over classes): %.4f", r$test$balanced_accuracy),
+      sprintf("Training time: %.1f s", r$time_s),
+      if (length(r$prep$notes)) c("", r$prep$notes)
+    ), collapse = "\n")
+  })
+
+  output$download_model <- downloadHandler(
+    filename = function() {
+      p <- results2()$params
+      sprintf("EDACA_model_%s_%s_%dgenes_seed%d.rds", raw1()$name, p$method, p$n_genes, p$seed)
+    },
+    content = function(file) {
+      r <- results2()
+      save_edaca_model(package_edaca_model(r$fit, r$prep, r$params, r$cv, r$test,
+                                           data_name = raw1()$name,
+                                           excluded_classes = input$exclude_classes,
+                                           pca = r$pca, importance = importance_rv()), file)
+    }
+  )
+
+  output$show_result_classification <- renderDT({
+    datatable(results2()$test$predictions, options = list(pageLength = 10))
+  })
+
+  output$show_result_summary <- renderDT({
+    r <- results2()
+    p <- r$params
+    pred <- r$test$predictions
+    n_right <- sum(pred$true_class == pred$predicted_class)
+    datatable(data.frame(
+      "Total Comparisons" = nrow(pred), "Correct Predictions" = n_right,
+      "Testing Accuracy" = round(n_right / nrow(pred), 4),
+      "Method" = p$method, "Number of Folds" = p$cv_folds,
+      "Number of Repeats" = p$cv_repeats, "Tune Length" = p$tune_length,
+      "Number of Predictors" = p$n_genes, "Seed" = p$seed,
+      check.names = FALSE), options = list(dom = "t"))
+  })
+
+  output$cmPlot <- renderPlotly({
+    cm <- results2()$test$confusion             # rows = Prediction, cols = Reference
+    m <- t(unclass(cm))                         # rows = True, cols = Predicted
+    total <- sum(m)
+    ann <- list()
+    for (i in seq_len(nrow(m))) for (j in seq_len(ncol(m))) {
+      ann[[length(ann) + 1]] <- list(
+        x = colnames(m)[j], y = rownames(m)[i],
+        text = sprintf("%d (%.1f%%)", m[i, j], 100 * m[i, j] / total),
+        showarrow = FALSE, font = list(color = "white", size = 12))
+    }
+    plot_ly(x = colnames(m), y = rownames(m), z = m, type = "heatmap",
+            colors = colorRamp(c("#D6EAF8", "#2E86C1")), hoverinfo = "x+y+z") %>%
+      layout(title = "Confusion Matrix Heatmap",
+             xaxis = list(title = "Predicted"), yaxis = list(title = "True"),
+             annotations = ann)
+  })
+
+  overall_results <- reactive({
+    o <- results2()$test$overall
+    data.frame(values = round(o, 4), row.names = names(o))
+  })
+
+  by_class_results <- reactive(round(results2()$test$by_class, 4))
+
+  output$show_overall_results <- renderDT(datatable(overall_results(), options = list(dom = "t")))
+
+  output$show_overall_results_plot <- renderPlotly({
+    o <- overall_results()
+    plot_ly(x = rownames(o), y = o$values, type = "bar",
+            marker = list(color = "blue", line = list(color = "blue", width = 2))) %>%
+      layout(title = "Global results on the test set", xaxis = list(title = ""), yaxis = list(title = ""))
+  })
+
+  output$show_by_class_results <- renderDT(datatable(by_class_results(), options = list(scrollX = TRUE)))
+
+  result_file_name <- function(prefix) {
+    p <- results2()$params
+    sprintf("%s_%s_method_%s_predictors_%d_fold_%d_repeats_%d_tuneLength_%d_seed_%d.txt",
+            prefix, raw1()$name, p$method, p$n_genes, p$cv_folds, p$cv_repeats,
+            p$tune_length, p$seed)
+  }
+
+  output$download_overall_results <- downloadHandler(
+    filename = function() result_file_name("global_results"),
+    content = function(file) utils::write.table(overall_results(), file, quote = FALSE, sep = "\t")
+  )
+
+  output$download_by_class_results <- downloadHandler(
+    filename = function() result_file_name("class_results"),
+    content = function(file) utils::write.table(by_class_results(), file, quote = FALSE, sep = "\t")
+  )
+
+  ## ---- Tab 2: comparison of all methods ---------------------------------------
+
+  raw2 <- reactive(safely(load_raw(input$use_example2, input$file1, input$file2)))
+
+  output$exclude_ui2 <- renderUI(exclude_selector("exclude_classes2", raw2()))
+  output$positive_ui2 <- renderUI(positive_selector("positive_class2", checked2()))
+
+  checked2 <- reactive({
+    r <- raw2()
+    safely(validate_inputs(r$counts, r$design, cv_folds = num(input$cross_val2),
+                           exclude_classes = input$exclude_classes2))
+  })
+
+  output$data_report2 <- renderText(format_data_report(checked2()))
+
+  comparison <- eventReactive(input$run2, {
+    v <- checked2()
+    validate(need(length(input$methods2) > 0, "Select at least one algorithm."))
+    g <- safely(resolve_gene_request("2"))
+    withProgress(message = "Comparing algorithms, please wait...", value = 0, {
+      safely(compare_methods(
+        v, methods = input$methods2, gene_mode = g$mode, n_genes = num(input$vars_num2),
+        gene_list = g$genes, gene_source = g$source,
+        cv_folds = num(input$cross_val2), cv_repeats = 1, tune_length = 1,
+        seed = num(input$seed2), positive = input$positive_class2,
+        progress = function(i, n, m) {
+          incProgress(1 / n, detail = sprintf("%s done (%d of %d)", m, i, n))
+        }))
+    })
+  })
+
+  output$explore_methods <- renderDT({
+    r <- comparison()$ranking
+    tab <- data.frame(
+      "rank" = seq_len(nrow(r)), "method" = r$method,
+      "CV kappa (pooled)" = round(r$cv_kappa, 4),
+      "CV kappa (mean over folds)" = round(r$cv_kappa_mean, 4),
+      "CV kappa SD" = round(r$cv_kappa_sd, 4),
+      "CV accuracy" = round(r$cv_accuracy, 4),
+      "time (s)" = r$time_s, "error" = r$error, check.names = FALSE)
+    datatable(tab, options = list(pageLength = 30, scrollX = TRUE))
+  })
+
+  output$choose_method_ui <- renderUI({
+    r <- comparison()$ranking
+    ok <- r$method[!is.na(r$cv_kappa)]
+    tagList(
+      selectInput("chosen_method", "Algorithm to evaluate on the test set:",
+                  choices = ok, selected = ok[1]),
+      actionButton("run_test", "Evaluate on the test set"))
+  })
+
+  chosen <- eventReactive(input$run_test, {
+    safely(evaluate_chosen(comparison(), input$chosen_method))
+  })
+
+  output$chosen_summary <- renderText({
+    t <- chosen()
+    p <- comparison()$params
+    paste(c(
+      sprintf("Algorithm: %s (chosen after ranking by cross-validated kappa)", input$chosen_method),
+      sprintf("Predictors: %d genes with the highest variance in the training samples", p$n_genes),
+      sprintf("Cross-validation: %d folds, %d repeat(s); seed %d", p$cv_folds, p$cv_repeats, p$seed),
+      describe_positive(p$positive, p$levels),
+      sprintf("Test samples: %d", nrow(t$predictions)),
+      sprintf("Testing Accuracy: %.4f (95%% CI %.4f-%.4f), no-information rate %.4f",
+              t$overall["Accuracy"], t$overall["AccuracyLower"],
+              t$overall["AccuracyUpper"], t$overall["AccuracyNull"]),
+      sprintf("Testing Kappa: %.4f", t$overall["Kappa"]),
+      sprintf("Testing Balanced Accuracy (mean over classes): %.4f", t$balanced_accuracy),
+      sprintf("Testing macro F1: %.4f", t$macro_f1)
+    ), collapse = "\n")
+  })
+
+  output$chosen_confusion <- renderDT({
+    m <- unclass(chosen()$confusion)
+    datatable(as.data.frame.matrix(m), options = list(dom = "t"),
+              caption = "Rows: predicted class; columns: true class")
+  })
+
+  output$download_model2_ui <- renderUI({
+    chosen()
+    downloadButton("download_model2", "Download this model (.rds)")
+  })
+
+  output$download_model2 <- downloadHandler(
+    filename = function() {
+      sprintf("EDACA_model_%s_%s_%dgenes_seed%d.rds", raw2()$name, input$chosen_method,
+              comparison()$params$n_genes, comparison()$params$seed)
+    },
+    content = function(file) {
+      cmp <- comparison()
+      fit <- cmp$fits[[input$chosen_method]]
+      params <- c(cmp$params, list(method = input$chosen_method))
+      save_edaca_model(package_edaca_model(fit, cmp$prep, params, cv_performance(fit), chosen(),
+                                           data_name = raw2()$name,
+                                           excluded_classes = input$exclude_classes2), file)
+    }
+  )
+
+  output$chosen_by_class <- renderDT(datatable(round(chosen()$by_class, 4), options = list(scrollX = TRUE)))
+
+  ## ---- Tab 3: predict new samples with a saved model ---------------------------
+
+  loaded_model <- reactive({
+    if (identical(input$model_source, "pretrained")) {
+      validate(need(length(input$pretrained_model) && nzchar(input$pretrained_model),
+                    "No ready-made model is available in the folder 'models'."))
+      safely(load_edaca_model(input$pretrained_model))
+    } else {
+      validate(need(input$model_file, "Upload a model saved by EDACA (.rds)."))
+      safely(load_edaca_model(input$model_file$datapath))
+    }
+  })
+
+  output$predict_pca <- renderPlotly({
+    pr <- predictions(); m <- loaded_model()
+    validate(need(!is.null(m$pca) && !is.null(pr$projection),
+                  "This model does not contain the map of its training samples (saved with an older version of EDACA)."))
+    tr <- m$pca$train_scores
+    new <- pr$projection$scores
+    d <- data.frame(PC1 = new[, 1], PC2 = new[, 2], sample = rownames(new),
+                    class = pr$predictions$predicted_class,
+                    outside = pr$predictions$outside_training_range)
+    ve <- m$pca$var_explained
+    plot_ly() %>%
+      add_markers(x = tr[, 1], y = tr[, 2], name = "training samples",
+                  text = paste("training:", m$pca$train_class), hoverinfo = "text",
+                  marker = list(color = "rgba(150,150,150,0.35)", size = 6)) %>%
+      add_markers(data = d, x = ~PC1, y = ~PC2, color = ~class,
+                  symbol = ~ifelse(outside, "outside training range", "inside training range"),
+                  symbols = c("circle", "x"),
+                  text = ~paste0(sample, "<br>predicted: ", class), hoverinfo = "text",
+                  marker = list(size = 10)) %>%
+      layout(xaxis = list(title = sprintf("PC1 (%.1f%%)", 100 * ve[1])),
+             yaxis = list(title = sprintf("PC2 (%.1f%%)", 100 * ve[2])))
+  })
+
+  output$model_card <- renderText(format_model_card(loaded_model()))
+
+  predictions <- eventReactive(input$run_predict, {
+    m <- loaded_model()
+    validate(need(input$new_counts, "Upload an expression file for the new samples."))
+    withProgress(message = "Predicting, please wait...", value = 0.3, {
+      counts <- safely(read_counts_file(input$new_counts$datapath))
+      labels <- if (!is.null(input$new_labels)) safely(read_labels_file(input$new_labels$datapath)) else NULL
+      safely(predict_edaca_model(m, counts, labels))
+    })
+  })
+
+  output$predict_notes <- renderText({
+    pr <- predictions()
+    tab <- table(factor(pr$predictions$predicted_class, levels = loaded_model()$levels))
+    paste(c(sprintf("Samples classified: %d", nrow(pr$predictions)),
+            sprintf("  %s: %d", names(tab), as.integer(tab)),
+            if ("outside_training_range" %in% names(pr$predictions))
+              sprintf("Samples outside the range of the training data: %d", sum(pr$predictions$outside_training_range)),
+            if (length(pr$notes)) c("", pr$notes)), collapse = "\n")
+  })
+
+  output$predictions <- renderDT({
+    datatable(predictions()$predictions, options = list(pageLength = 15, scrollX = TRUE))
+  })
+
+  output$download_predictions <- downloadHandler(
+    filename = function() sprintf("EDACA_predictions_%s.txt",
+                                  tools::file_path_sans_ext(input$new_counts$name)),
+    content = function(file) utils::write.table(predictions()$predictions, file,
+                                                sep = "\t", quote = FALSE, row.names = FALSE)
+  )
+
+  output$predict_performance <- renderText({
+    perf <- predictions()$performance
+    validate(need(perf, "Upload the known classes of the new samples to see the agreement."))
+    o <- perf$overall
+    paste(c(sprintf("Samples with a known class: %d", perf$n),
+            sprintf("Accuracy: %.4f (95%% CI %.4f-%.4f), no-information rate %.4f",
+                    o["Accuracy"], o["AccuracyLower"], o["AccuracyUpper"], o["AccuracyNull"]),
+            sprintf("Kappa: %.4f", o["Kappa"]),
+            sprintf("Balanced Accuracy (mean over classes): %.4f", perf$balanced_accuracy)),
+          collapse = "\n")
+  })
+
+  output$predict_confusion <- renderDT({
+    perf <- predictions()$performance
+    req(perf)
+    datatable(as.data.frame.matrix(unclass(perf$confusion)), options = list(dom = "t"),
+              caption = "Rows: predicted class; columns: known class")
+  })
 })
-
-
-  
-  
-
-
-
-

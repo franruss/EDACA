@@ -1,255 +1,247 @@
-library(DESeq2)
-library(earth)
-library(markdown)
-library(shiny)
-library(shinydashboard)
-library(shinyBS)
-library(shinyjs)
-library(shinythemes)
-library(plotly)
-library(diagram)
-library(gplots)
-library(png)
-library(DT)
-library(knitr)
-library(MLSeq)
-library(pamr)
-library(caret)
-library(kernlab)
-library(CMScaller)
-library(glmnet) 
-library(RSNNS)
-library(kknn)
-library(klaR)
-library(LiblineaR)
-library(sparseLDA)
-library(kerndwd)
-library(party)
-library(randomForest) 
-library(RRF)
-library(spls)
-library(shinyalert)
-library(preprocessCore)
-library(stats)
-library(keras)
-library(mlbench)
-library(dplyr)
-library(magrittr)
-library(ggdendro)
-library(tidyverse)
-library(neuralnet)
-library(BiocManager)
-library(NeuralNetTools)
-library(dslabs)
-library(dplyr)
-library(igraph)
-library(ggraph)
-library(ggrepel)
-library(ggplot2)
-library(tidyr)
-library(arm)
-library(bst)
-library(hda)
-library(adaptDA) #https://cran.r-project.org/src/contrib/Archive/adaptDA/
-library(AnnotationDbi)
-library(org.Hs.eg.db)
-source("definitions.R")
+## EDACA user interface. Packages are loaded in global.R.
 
-options(shiny.maxRequestSize=70*1024^2)
-options(repos = BiocManager::repositories())
-# Define UI 
-shinyUI(fluidPage(theme = shinytheme("yeti"),
-            #shinythemes::themeSelector(),  
-            ## Custom style
-            tagList(
-              # CSS for navbar elements
-              tags$style(
-                HTML('.navbar {font-size: 17px;}',
-                     '.navbar-default .navbar-brand {color: #f2a2ec; font-weight: bold}',
-                     '.navbar-default .navbar-brand {color: #f2a2ec;}',
-                     '.navbar-default .navbar-nav > li > a {color: #b31414;}')
-              ), 
-              # CSS for fonts
-              tags$style('h3 {font-weight: normal;}',
-                         'h4 {font-weight: normal;}',
-                         '* {font-family: Ubuntu;}'),
-              # CSS for all buttons (class .btn)
-              tags$style('.btn {color: #f1f518; 
-                      background-color: #0d822c; 
-                      border-color: #36447a;}
-                .btn:hover {background-color: #734357;}'), 
-              # CSS for errors and validation messages
-              tags$style('.shiny-output-error-validation {
-                 color: #e35300;
-                 font-weight: bold;}'),
-              # CSS for individual elements: note the '#id' syntax
-              tags$style('#map-readme {color: #63071d;
-                             background-color: #dce8e8;
-                             border-color: #c84407;}
-                #map-readme:hover {background-color: #e36a0075;}
-                #trend-readme {color: #d1b6db;
-                               background-color: #ff770050;
-                               border-color: #c84407;}
-                #trend-readme:hover {background-color: #e36a0075;}')
-            ), # end of style block
-            # Note how both styling *and* navbarPage are within fluidPage.
-            
-  # Application title
+expression_help <- tagList(
+  helpText("Expression file: raw read counts in tab-separated format, genes in rows and samples in columns (first lines shown below). Plain text, .gz and .zip files are accepted."),
+  tags$pre("Gene    ID27  ID33  ID68  ID70\nA1BG     410     3    14     4\nA1CF     192   202   156    63\nGGACT     28    23    17    15\n...")
+)
+
+design_help <- tagList(
+  helpText("Design file: three tab-separated rows with the sample identifiers, the known class of each sample, and 'T' (training) or 'F' (test)."),
+  tags$pre("samples  ID27  ID33  ID68  ID70\ntype     CMS1  CMS2  CMS3  NotClassified\ntrain    T     T     T     F")
+)
+
+
+## Inputs to choose the genes used by the model (suffix "" for tab 1, "2" for tab 2).
+gene_source_inputs <- function(sfx = "", default_n = 300) {
+  id <- function(x) paste0(x, sfx)
+  cond <- function(v) sprintf("input.%s == '%s'", id("selector"), v)
+  tagList(
+    radioButtons(id("selector"), "How to choose the genes:",
+                 c("Genes with the highest variance in the training samples" = "variance",
+                   "A predefined biological gene list" = "preset",
+                   "Gene sets from MSigDB (Hallmark, Reactome, GO, signatures)" = "msigdb",
+                   "My own list of genes" = "pred_list")),
+    conditionalPanel(cond("preset"),
+      selectInput(id("preset"), "Gene list:", edaca_preset_choices()),
+      uiOutput(id("preset_info"))),
+    conditionalPanel(cond("msigdb"),
+      selectInput(id("msig_collection"), "Collection:", edaca_collections),
+      textInput(id("msig_query"), "Search gene sets by keywords (in English):", placeholder = "e.g. golgi glycosylation, mesenchymal, cell cycle"),
+      uiOutput(id("msig_sets_ui")),
+      hint("Pick one or more gene sets: their genes are combined. Collections other than Hallmark need the R package msigdbdf.")),
+    conditionalPanel(cond("pred_list"),
+      textInput(id("predictor_list"), "Genes (symbols or Ensembl IDs, separated by commas):",
+                paste(pam50_genes, collapse = ",")),
+      hint("Genes that are missing or barely expressed are reported and left out.")),
+    sliderInput(id("vars_num"), "Number of genes (maximum, for lists):", min = 2, max = edaca_max_genes,
+                value = default_n, width = 600),
+    hint("With a list longer than this number, the most variable genes of the list in the training samples are kept. A few hundred genes is usually a good start. Genes are always chosen on the training samples only.")
+  )
+}
+
+## Pre-trained models shipped with the app (folder models/).
+pretrained_models <- function() {
+  f <- list.files("models", pattern = "\\.rds$", full.names = TRUE)
+  stats::setNames(f, tools::file_path_sans_ext(basename(f)))
+}
+
+shinyUI(fluidPage(
+  theme = shinytheme("yeti"),
+  tags$head(tags$style(HTML(
+    ".navbar {font-size: 17px;}
+     .navbar-default .navbar-brand {color: #f2a2ec; font-weight: bold;}
+     .navbar-default .navbar-nav > li > a {color: #b31414;}
+     h3, h4 {font-weight: normal;}
+     * {font-family: Ubuntu;}
+     .btn {color: #f1f518; background-color: #0d822c; border-color: #36447a;}
+     .btn:hover {background-color: #734357;}
+     .shiny-output-error-validation {color: #e35300; font-weight: bold;}
+     .shiny-notification {background-color: yellow; position: fixed; top: 50%; left: 5%; right: 5%;}
+     .edaca-summary p {font-size: 15px; line-height: 1.5;}
+     .edaca-box {background: #f4f8f4; border-left: 4px solid #0d822c; padding: 10px 14px; margin: 10px 0;}"
+  ))),
+
   titlePanel("EDACA: Expression DAta Classifier App"),
-  navbarPage("A Web App for Classifying RNASeq Expression Data", 
-             
- tabPanel("Supervised Machine Learning Algorithms",
-          sidebarLayout(
-            sidebarPanel(
-              helpText("You can use this interface by uploading an expression file in a tab separated format, as the one shown below (we just display the first four lines):"),
-              helpText(" "),
-              helpText(HTML("Gene&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID27&nbsp;&nbsp;&nbsp;&nbsp;ID33&nbsp;&nbsp;&nbsp;ID68&nbsp;&nbsp;&nbsp;ID70")) ,
-              helpText(HTML("A1BG0&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;410&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;14&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;4")),
-              helpText(HTML("A1CF&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;192&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;202&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;156&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;63")),
-              helpText(HTML("GGACT&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;28&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;23&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;17&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;15")),
-              helpText(HTML("...  ...  ...")),
-              helpText(" "),
-              helpText("You also need to upload a design file in a tab separated format with 3 lines only. The first line describes the samples, the second line describes the classification known for each sample and the third line specifies which sample the 
-                       algorithm you choose must use in the training process (with letter 'T') and in the testing process (with letter 'F'), as the one shown below:"),
-              helpText(" "),
-              helpText(HTML("Samples&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbspID27&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID33&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID68&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID70")) ,
-              helpText(HTML("type&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cms1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cms2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cms3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;NotClassified")),
-              helpText(HTML("train&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;F")),
-              helpText(" "),
-              helpText("Finally, choose you classificator with the radio button from the list below and click on 'Train and Test!' button."),
-              helpText("---------------------------------------------------------------------------------- "),
-              helpText(" "),
-              helpText("YOU CAN TRY THIS SAMPLE FILE !!!"),
-              helpText(" "),
-              checkboxInput("use_example", "Check this box to try EDACA on an expression and a design sample datasets!", value = TRUE),
-              helpText(" "),
-              helpText("These sample files are named '' and are available at: "),
-              helpText(" "),
-              helpText("---------------------------------------------------------------------------------- "),
-              fileInput('file3', 'Upload an expression file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv',".txt.gz", ".gz",".zip")),
-              fileInput('file4', 'Upload a design file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv')),
-              sliderInput(inputId = "cross_val", label = "Cross validation folds:", min = 2, max = 10, value = 2,width = 200),
-              radioButtons('selector','Choose the ay to select predictors: ', c('use predictors with highest variance'='variance', 'use a list of predictors'='pred_list')),
-              textInput(inputId = "predictor_list", label = "Write a list of predictors:","ACTR3B,ANLN,BAG1,BCL2,BIRC5,BLVRA,CCNB1,CCNE1,CDC20,CDC6,NUF2,CDH3,CENPF,CEP55,CXXC5,EGFR,ERBB2,ESR1,EXO1,FGFR4,FOXA1,FOXC1,GPR160,GRB7,KIF2C,NDC80,KRT14,KRT17,KRT5,MAPT,MDM2,MELK,MIA,MKI67,MLPH,MMP11,MYBL2,MYC,NAT1,ORC6,PGR,PHGDH,PTTG1,RRM2,SFRP1,SLC39A6,TMEM45B,TYMS,UBE2C,UBE2T"),
-              helpText("Here, you can select a number of features (e.g.: genes) having the highest variances accross samples to be considered by the method."),
-              sliderInput(inputId = "vars_num", label = "Number of predictors with highest variance:", min = 2, max = 1000, value = 2,width = 600),
-              sliderInput(inputId = "repeats_num", label = "Number of repeats:", min = 1, max = 4, value = 1,width = 100),
-              sliderInput(inputId = "tuneLength", label = "Training cicles:", min = 2, max = 10, value = 2,width = 200),
-              selectInput("method", "Select a classification algorithm: ", c(
-                             ' 1) Conditional Inference Random Forest    '='cforest',
-                             ' 2) Regularized Random Forest              '='RRF',
-                             ' 3) Support Vector Machine                 '='svmRadial',
-                             ' 4) Bagged Flexible Discriminant Analysis  '='bagFDA',
-                             ' 5) Bayesian generalized linear model      '='bayesglm',
-                             ' 6) Adaptive Mixture Discriminant Analysis '='amdai',
-                             ' 7) Sparse Linear Discriminant Analysis    '='sparseLDA',
-                             ' 8) Linear Discriminant Analysis           '='lda',
-                             ' 9) Sparse Partial Least Squares           '='spls',
-                             '10) Heteroscedastic Discriminant Analysis  '='hda',
-                             '11) Neural Network                         '='nnet',
-                             '12) Neural Networks with PCA step          '='pcaNNet',
-                             '13) k-Nearest Neighbors Network            '='kknn',
-                             '14) Averaged Neural Network                '='avNNet',
-                             '15) Generalized Linear Model with Elastic Net Regression' = 'glmnet',
-                             '16) Conditional Inference Tree             '='ctree',
-                             '17) Boosted Linear Model                   '='BstLm',
-                             '18) Boosted Smoothing Spline               '='bstSm',
-                             '19) CART (rpart)                           '='rpart',
-                             '20) Bagged CART (treebag)                  '='treebag',
-                             '21) Multi-Layer Perceptron                 '='mlp',
-                             '22) Poisson Linear Discriminant Analysis   '='PLDA',
-                             '23) Poisson Linear Discriminant Analysis with Power Transformation'='PLDA2',
-                             '24) Negative Binomial Linear Discriminant Analysis '='NBLDA',
-                             '25) Voom-based Diagonal Linear Discriminant Analysis' = 'voomDLDA',
-                             '26) Voom-based Diagonal Quadratic Discriminant Analysis' = 'voomDQDA',
-                             '27) Voom-based Nearest Shrunken Centroids' = 'voomNSC',
-                             '28) Nearest Shrunken Centroids' = 'pam'
-                             #'AdaBoost.M1, SAMME and Bagging' = 'AdaBag'
-                             #'Multi-Layer Perceptron, with multiple layers ' = 'mlpML',
-                             #'Naive Bayes' = 'nb',
-                             #'blackboost' = 'blackboost',
-                            ),
-              ),
-              actionButton("run", "Train and Test!"),
-              tags$head(tags$style(
-                HTML(".shiny-notification {background-color:yellow;position:fixed;top: 50%;left: 5%;right: 5%;}"))),
-              tags$hr(),
-              width = 10,
-            ),
-            # Show a tabset
-            mainPanel(
-              tabsetPanel(type = "tabs", tabPanel("Your expression file", dataTableOutput('results8'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Your design file", dataTableOutput('results9'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Summary of the Training process", verbatimTextOutput("summaryTrain"))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Training results (with Training Accuracy)", dataTableOutput('show_training_results'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Training Accuracy plot", plotlyOutput('costPlot'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Summary of the Testing process", verbatimTextOutput("summary"))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Test results", dataTableOutput('show_result_classification'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Test result table", dataTableOutput('show_result_summary'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Confusion matrix heatmap", plotlyOutput('cmPlot'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Global results (with Testing Accuracy) table", dataTableOutput('show_overall_results'))),
-              downloadButton("download_overall_results", "Download"),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Global results (with Testing Accuracy) bar plot", plotlyOutput('show_overall_results_plot'))),
-              tags$hr(),
-              tabsetPanel(type = "tabs", tabPanel("Class Results", dataTableOutput('show_by_class_results'))),
+  navbarPage("A Web App for Classifying RNASeq Expression Data",
+
+    ## ---- Tab 1: one method, trained and tested -------------------------------
+    tabPanel("Supervised Machine Learning Algorithms",
+      sidebarLayout(
+        sidebarPanel(
+          h4("1. Data"),
+          expression_help, design_help,
+          checkboxInput("use_example", "Use the example dataset (TCGA colon adenocarcinoma, CMS classes)", value = TRUE),
+          fileInput("file3", "Upload an expression file",
+                    accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv", ".gz", ".zip")),
+          fileInput("file4", "Upload a design file",
+                    accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv")),
+          uiOutput("exclude_ui"),
+          hint("Samples of the excluded classes are removed before the analysis (for example 'NotClassified', which is not a biological subtype)."),
+          uiOutput("positive_ui"),
+
+          h4("2. Genes used by the model"),
+          gene_source_inputs(""),
+
+          h4("3. Algorithm and validation"),
+          selectInput("method", "Classification algorithm:", edaca_method_choices()),
+          hint("Not sure which one? Use the tab 'Look for the Best Machine Learning Tools' to compare them all on your data."),
+          sliderInput("cross_val", "Cross-validation folds:", min = 2, max = 10, value = 4, width = 200),
+          hint("The training samples are split into this many parts to choose the model settings without touching the test samples."),
+          sliderInput("repeats_num", "Number of repeats:", min = 1, max = 4, value = 1, width = 200),
+          hint("Repeating the cross-validation with different splits gives more stable choices but takes longer."),
+          sliderInput("tuneLength", "Tuning grid size (values tried for each hyperparameter):", min = 1, max = 10, value = 3, width = 200),
+          hint("How many values of each internal setting of the algorithm are tried. Larger = more thorough but slower."),
+          numericInput("seed", "Random seed:", value = 2128, width = 200),
+          hint("Keep the same seed to obtain exactly the same results again."),
+          actionButton("run", "Train and Test!"),
+          width = 10
+        ),
+        mainPanel(
+          tabsetPanel(id = "results_tabs",
+            tabPanel("1 · Data",
+              h4("Data check"), verbatimTextOutput("data_report"),
+              h4("Your expression file"), DTOutput("results8"),
+              h4("Your design file"), DTOutput("results9")),
+
+            tabPanel("2 · Results",
+              div(class = "edaca-summary edaca-box", uiOutput("plain_summary")),
+              fluidRow(
+                column(4, downloadButton("download_report", "Download the report (HTML)")),
+                column(4, downloadButton("download_model", "Download the trained model (.rds)")),
+                column(4, helpText("The model can be loaded in the 'Predict new samples' tab to classify new samples without retraining."))),
+              h4("Confusion matrix on the test samples"), plotlyOutput("cmPlot"),
+              h4("Results per class (test samples)"), DTOutput("show_by_class_results"),
               downloadButton("download_by_class_results", "Download"),
+              h4("What the numbers mean"), uiOutput("glossary")),
+
+            tabPanel("3 · Genes",
+              helpText("Which genes drive the classification. 'Model-based' uses the importance measure of the chosen algorithm (it can take a few minutes for random forests); 'univariate' ranks genes by how much their expression differs between classes (fast)."),
+              fluidRow(
+                column(5, radioButtons("imp_method", "Importance measure:",
+                                       c("Model-based" = "model", "Univariate (ANOVA F, fast)" = "univariate"),
+                                       inline = TRUE)),
+                column(3, actionButton("run_importance", "Compute gene importance"))),
+              verbatimTextOutput("importance_note"),
+              plotlyOutput("importance_plot", height = "520px"),
+              DTOutput("importance_table"),
+              downloadButton("download_importance", "Download the gene table"),
               tags$hr(),
+              h4("Expression of one gene by class"),
+              uiOutput("gene_choice_ui"),
+              plotlyOutput("gene_boxplot"),
               tags$hr(),
-            )
+              h4("Pathway enrichment of the most important genes"),
+              helpText("Tests whether the top genes are over-represented in MSigDB Hallmark or Reactome pathways, compared with all the genes expressed in the training samples (hypergeometric test, Benjamini-Hochberg FDR)."),
+              fluidRow(
+                column(4, selectInput("enr_collection", "Gene set collection:", edaca_collections)),
+                column(4, sliderInput("enr_top", "Number of top genes:", min = 20, max = 300, value = 100, step = 10)),
+                column(4, br(), actionButton("run_enrichment", "Run enrichment"))),
+              verbatimTextOutput("enrichment_note"),
+              DTOutput("enrichment_table")),
+
+            tabPanel("4 · Samples",
+              radioButtons("map_type", "Map:", c("PCA" = "pca", "UMAP" = "umap"), inline = TRUE),
+              helpText("Map of the samples computed on the training samples with the genes used by the model; test samples are placed with the training parameters. Misclassified test samples are circled in black. PCA keeps the real distances along its axes (the percentage of variance is shown). UMAP shows groups of similar samples more clearly, but distances between groups and the size of the groups have no direct meaning, and the layout changes with the random seed."),
+              plotlyOutput("pca_plot", height = "520px"),
+              tags$hr(),
+              h4("Heatmap of the most important genes"),
+              helpText("Expression (z-score of log-CPM) of the top genes; samples ordered by class. It uses the gene ranking of the 'Genes' tab, or the variance ranking if importance has not been computed."),
+              sliderInput("heat_n", "Number of genes:", min = 10, max = 100, value = 40, step = 5),
+              plotlyOutput("heatmap_plot", height = "700px")),
+
+            tabPanel("5 · Technical details",
+              h4("Summary of the testing process"), verbatimTextOutput("summary"),
+              h4("Summary of the training process"), verbatimTextOutput("summaryTrain"),
+              h4("Training results (cross-validation)"), DTOutput("show_training_results"),
+              h4("Cross-validated performance for each hyperparameter setting"), plotlyOutput("costPlot"),
+              h4("Test result table"), DTOutput("show_result_summary"),
+              h4("Prediction of each test sample"), DTOutput("show_result_classification"),
+              h4("Global results on the test samples"), DTOutput("show_overall_results"),
+              downloadButton("download_overall_results", "Download"),
+              plotlyOutput("show_overall_results_plot"))
           )
- ),
- 
- tabPanel("Look for the Best Machine Learning Tools for your Data",
-          sidebarLayout(
-            sidebarPanel(
-              helpText("You can use this interface by uploading an expression file in a tab separated format, as the one shown below (we just display the first four lines):"),
-              helpText(" "),
-              helpText(HTML("Gene&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID27&nbsp;&nbsp;&nbsp;&nbsp;ID33&nbsp;&nbsp;&nbsp;ID68&nbsp;&nbsp;&nbsp;ID70")) ,
-              helpText(HTML("A1BG0&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;410&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;14&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;4")),
-              helpText(HTML("A1CF&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;192&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;202&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;156&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;63")),
-              helpText(HTML("GGACT&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;28&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;23&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;17&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;15")),
-              helpText(HTML("...  ...  ...")),
-              helpText(" "),
-              helpText("You also need to upload a design file in a tab separated format with 3 lines only. The first line describes the samples, the second line describes the classification known for each sample and the third line specifies which sample the 
-                       algorithm you choose must use in the training process (with letter 'T') and in the testing process (with letter 'F'), as the one shown below:"),
-              helpText(" "),
-              helpText(HTML("Samples&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbspID27&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID33&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID68&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ID70")) ,
-              helpText(HTML("type&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cms1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cms2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cms3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;NotClassified")),
-              helpText(HTML("train&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;F")),
-              helpText(" "),
-              helpText("Finally, choose you classificator with the radio button from the list below and click on 'Explore All Tools!' button."),
-              helpText("---------------------------------------------------------------------------------- "),
-              helpText(" "),
-              helpText("YOU CAN TRY THIS SAMPLE FILE !!!"),
-              helpText(" "),
-              checkboxInput("use_example", "Check this box to try EDACA on an expression and a design sample datasets!", value = TRUE),
-              helpText(" "),
-              helpText("These sample files are named '' and are available at: "),
-              helpText(" "),
-              helpText("---------------------------------------------------------------------------------- "),
-              fileInput('file1', 'Upload an expression file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv')),
-              fileInput('file2', 'Upload a design file',accept=c('text/csv','text/comma-separated-values,text/plain','.csv')),
-              actionButton("run2", "Explore tools"),
-              tags$head(tags$style(
-                HTML(".shiny-notification {background-color:yellow;position:fixed;top: 50%;left: 5%;right: 5%;}"))),
-              tags$hr(),
-              width = 10,
-            ),
-            # Show a tabset
-            mainPanel(
-              tabsetPanel(type = "tabs", tabPanel("Results", dataTableOutput('explore_methods'))),
-              tags$hr(),
-            )
-          )
- ),
-)))
+        )
+      )
+    ),
+
+    ## ---- Tab 2: compare all methods by cross-validation ------------------------
+    tabPanel("Look for the Best Machine Learning Tools for your Data",
+      sidebarLayout(
+        sidebarPanel(
+          expression_help, design_help,
+          helpText("EDACA fits the selected algorithms on the training samples and ranks them by cross-validated Cohen's kappa. The test samples are not used for the ranking: choose one algorithm and evaluate it on the test set with the button below the ranking."),
+          helpText("RRF, hda, spls, sparseLDA and bstSm are not selected by default because they are much slower than the other algorithms; you can add them to the list."),
+          tags$hr(),
+          checkboxInput("use_example2", "Use the example dataset (TCGA colon adenocarcinoma, CMS classes)", value = TRUE),
+          fileInput("file1", "Upload an expression file",
+                    accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv", ".gz", ".zip")),
+          fileInput("file2", "Upload a design file",
+                    accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv")),
+          uiOutput("exclude_ui2"),
+          uiOutput("positive_ui2"),
+          gene_source_inputs("2"),
+          sliderInput("cross_val2", "Cross-validation folds:", min = 2, max = 10, value = 4, width = 200),
+          numericInput("seed2", "Random seed:", value = 2128, width = 200),
+          checkboxGroupInput("methods2", "Algorithms to compare:",
+                             choices = edaca_method_choices(),
+                             selected = edaca_default_comparison, inline = TRUE),
+          actionButton("run2", "Explore tools"),
+          width = 10
+        ),
+        mainPanel(
+          tabsetPanel(tabPanel("Data check", verbatimTextOutput("data_report2"))),
+          tags$hr(),
+          tabsetPanel(tabPanel("Ranking by cross-validated kappa (training set only)", DTOutput("explore_methods"))),
+          tags$hr(),
+          uiOutput("choose_method_ui"),
+          tabsetPanel(tabPanel("Test set: summary", verbatimTextOutput("chosen_summary"))),
+          tabsetPanel(tabPanel("Test set: confusion matrix", DTOutput("chosen_confusion"))),
+          tabsetPanel(tabPanel("Test set: class results", DTOutput("chosen_by_class"))),
+          uiOutput("download_model2_ui"),
+          helpText("For gene importance, sample maps and the report, run the chosen algorithm in the first tab with the same settings."),
+          tags$hr()
+        )
+      )
+    ),
+
+    ## ---- Tab 3: predict new samples with a saved model ---------------------------
+    tabPanel("Predict new samples",
+      sidebarLayout(
+        sidebarPanel(
+          helpText("Classify new samples with a model saved by EDACA, without retraining."),
+          radioButtons("model_source", "Model:",
+                       c("Upload a model saved by EDACA (.rds)" = "upload",
+                         "Use a ready-made model" = "pretrained")),
+          conditionalPanel("input.model_source == 'upload'",
+            fileInput("model_file", NULL, accept = ".rds"),
+            hint("Only load model files from sources you trust.")),
+          conditionalPanel("input.model_source == 'pretrained'",
+            selectInput("pretrained_model", NULL, choices = pretrained_models()),
+            hint("Ready-made models trained on public TCGA data (see each model's description).")),
+          fileInput("new_counts", "Expression file of the new samples (raw read counts)",
+                    accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv", ".gz", ".zip")),
+          hint("Use the same gene identifiers as the model and a comparable pipeline (same annotation and quantification). The model normalises the new samples with the parameters of its training set, but it cannot correct batch effects: samples that look too different are flagged."),
+          fileInput("new_labels", "Known classes of the new samples (optional)",
+                    accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv")),
+          hint("First row: sample IDs; second row: classes. Used only to measure the agreement."),
+          actionButton("run_predict", "Predict!"),
+          width = 10
+        ),
+        mainPanel(
+          tabsetPanel(tabPanel("Model", verbatimTextOutput("model_card"))),
+          tags$hr(),
+          tabsetPanel(tabPanel("Predictions", verbatimTextOutput("predict_notes"), DTOutput("predictions"))),
+          downloadButton("download_predictions", "Download predictions"),
+          tags$hr(),
+          tabsetPanel(tabPanel("New samples on the map of the training samples",
+                               helpText("Grey: training samples. Coloured: new samples by predicted class; crosses mark samples outside the range of the training data."),
+                               plotlyOutput("predict_pca", height = "520px"))),
+          tags$hr(),
+          tabsetPanel(tabPanel("Agreement with the known classes", verbatimTextOutput("predict_performance"),
+                               DTOutput("predict_confusion"))),
+          tags$hr()
+        )
+      )
+    )
+  )
+))

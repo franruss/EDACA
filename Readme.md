@@ -1,4 +1,4 @@
-EDACA (version: 0.0.1)
+EDACA (version: 0.1.0)
 
 Author: Francesco Russo 
 
