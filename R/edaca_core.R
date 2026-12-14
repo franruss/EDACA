@@ -76,6 +76,30 @@ edaca_max_genes <- 1000
 ## read.table(check.names = TRUE) does the same to column names.
 edaca_norm_id <- function(x) gsub("-", ".", as.character(x), fixed = TRUE)
 
+## Class labels as plain names (letters, digits, "_"): some algorithms rewrite
+## spaces and symbols in class names (e.g. "Stage IIA" -> "Stage.IIA"), and
+## their predictions could then not be matched to the true classes.
+## Two different labels never get the same name. NA stays NA.
+edaca_clean_labels <- function(x) {
+  x <- as.character(x)
+  y <- gsub("[^A-Za-z0-9]+", "_", trimws(x))
+  y <- gsub("^_+|_+$", "", y)
+  y[y == ""] <- "class"
+  y <- ifelse(grepl("^[A-Za-z]", y), y, paste0("X", y))
+  y[is.na(x)] <- NA
+  u <- unique(x[!is.na(x)])
+  cu <- y[match(u, x)]
+  if (anyDuplicated(cu)) {
+    cu <- make.unique(cu, sep = "_")
+    y[!is.na(x)] <- cu[match(x[!is.na(x)], u)]
+  }
+  y
+}
+
+## Label shown when an algorithm returns no usable prediction for a sample:
+## it is counted as an error in every metric.
+edaca_no_prediction <- "(no prediction)"
+
 ## Read a tab-delimited count matrix (genes in rows, samples in columns).
 ## Accepts plain text, .gz and .zip (first .txt file inside the archive).
 read_counts_file <- function(path) {
@@ -137,6 +161,20 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
   if (length(unique(design$class)) < 2) {
     stop("At least two classes are needed: check the classes you excluded.")
   }
+
+  ## class labels as plain names (after the exclusion, which uses the labels
+  ## of the design file as they are)
+  original <- design$class
+  design$class <- edaca_clean_labels(original)
+  changed <- unique(original[original != design$class])
+  label_map <- unique(data.frame(original = original, used = design$class,
+                                 stringsAsFactors = FALSE))
+  if (length(changed) > 0) {
+    notes <- c(notes, sprintf("Class names rewritten with letters, digits and underscores only: %s.",
+                              paste(sprintf("'%s' -> %s", changed,
+                                            design$class[match(changed, original)]),
+                                    collapse = "; ")))
+  }
   bad_flag <- !design$train %in% c("T", "F")
   if (any(bad_flag)) {
     stop(sprintf("The third row of the design file must contain only T or F (%d invalid values).",
@@ -189,7 +227,8 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
     stop(sprintf("Classes present only in the test set: %s.", paste(test_only, collapse = ", ")))
   }
 
-  list(counts = counts, design = design, class_table = tab, notes = notes)
+  list(counts = counts, design = design, class_table = tab, notes = notes,
+       label_map = label_map)
 }
 
 ## Text summary of a validated dataset (shown before any model is fitted).
@@ -421,6 +460,58 @@ cv_performance <- function(fit) {
   out
 }
 
+## Cross-validated kappa of a count-based classifier, computed by EDACA.
+## The value MLSeq stores for these classifiers can be strongly optimistic
+## (e.g. voomNSC), so EDACA draws its own stratified folds on the training
+## labels, fits the method (with its own internal tuning) on the other folds,
+## predicts the held-out fold and computes kappa and accuracy on the pooled
+## out-of-fold predictions. A missing prediction counts as an error; a method
+## that fails in every fold gets NA. The selected genes are the same in every
+## fold, as in the caret cross-validation.
+count_based_cv <- function(train_dds, method, cv_folds = 4, tune_length = 1,
+                           seed = 2128) {
+  lab <- as.character(SummarizedExperiment::colData(train_dds)$condition)
+  lev <- levels(SummarizedExperiment::colData(train_dds)$condition)
+  set.seed(seed)
+  folds <- caret::createFolds(factor(lab, levels = lev), k = cv_folds, list = TRUE)
+  pred <- rep(NA_character_, length(lab))
+  for (k in seq_along(folds)) {
+    out <- folds[[k]]
+    inner <- train_dds[, -out]
+    SummarizedExperiment::colData(inner)$condition <-
+      droplevels(SummarizedExperiment::colData(inner)$condition)
+    pred[out] <- tryCatch({
+      fit <- fit_edaca_model(inner, method, cv_folds, 1, tune_length, seed)
+      as.character(MLSeq::predictClassify(fit, train_dds[, out]))
+    }, error = function(e) rep(NA_character_, length(out)))
+  }
+  if (all(is.na(pred))) {
+    return(list(kappa = NA_real_, accuracy = NA_real_,
+                error = "failed in every cross-validation fold"))
+  }
+  m <- edaca_metrics(lab, pred, lev)
+  list(kappa = unname(m$overall["Kappa"]), accuracy = unname(m$overall["Accuracy"]),
+       error = NA_character_)
+}
+
+## Cross-validated performance used everywhere in EDACA: caret's for the
+## general-purpose learners, EDACA's own folds for the count-based ones
+## (MLSeq's value is kept in 'cv_kappa_mlseq' for comparison).
+edaca_cv_performance <- function(fit, train_dds, method, cv_folds = 4,
+                                 tune_length = 1, seed = 2128) {
+  out <- cv_performance(fit)
+  out$cv_kappa_mlseq <- out$cv_kappa
+  out$cv_source <- "caret CV"
+  if (method_engine(method) %in% c("discrete", "voom")) {
+    oc <- count_based_cv(train_dds, method, cv_folds, tune_length, seed)
+    out$cv_kappa <- oc$kappa
+    out$cv_accuracy <- oc$accuracy
+    out$cv_source <- "EDACA folds"
+    attr(out, "cv_error") <- oc$error
+  }
+  out
+}
+
 ## Tuning results to display in the "training results" table.
 training_table <- function(fit) {
   tr <- MLSeq::trained(fit)
@@ -439,7 +530,12 @@ training_table <- function(fit) {
 ## Positive class used for the metrics: the one chosen by the user if valid,
 ## otherwise the first class in alphabetical order.
 resolve_positive <- function(positive, levels) {
-  if (!is.null(positive) && length(positive) == 1 && positive %in% levels) positive else levels[1]
+  if (!is.null(positive) && length(positive) == 1) {
+    if (positive %in% levels) return(positive)
+    p2 <- edaca_clean_labels(positive)
+    if (p2 %in% levels) return(p2)
+  }
+  levels[1]
 }
 
 ## Text for the summaries: the positive class means something only with two classes.
@@ -453,32 +549,56 @@ describe_positive <- function(positive, levels) {
   }
 }
 
-## Test-set evaluation (called once, on the chosen model).
-evaluate_test <- function(fit, test_dds, positive = NULL) {
-  truth <- SummarizedExperiment::colData(test_dds)$condition
-  ## predictClassify() is MLSeq's exported predict (S4 method for "MLSeq"):
-  ## stats::predict() would not dispatch to it.
-  pred  <- factor(as.character(MLSeq::predictClassify(fit, test_dds)),
-                  levels = levels(truth))
-  cm <- if (nlevels(truth) == 2) {
-    caret::confusionMatrix(pred, truth, positive = resolve_positive(positive, levels(truth)))
+## Confusion matrix and metrics on ALL samples: a missing prediction (NA, or a
+## label that is not one of the classes) is an extra "(no prediction)" column
+## of the table and counts as an error in accuracy, kappa and balanced
+## accuracy. Per-class metrics are reported for the real classes only.
+edaca_metrics <- function(truth, pred, levels, positive = NULL) {
+  truth <- as.character(truth)
+  pred <- as.character(pred)
+  bad <- is.na(pred) | !pred %in% levels
+  n_missing <- sum(bad)
+  pred[bad] <- edaca_no_prediction
+  lev <- if (n_missing > 0) c(levels, edaca_no_prediction) else levels
+  p <- factor(pred, levels = lev)
+  t <- factor(truth, levels = lev)
+  cm <- if (length(lev) == 2) {
+    caret::confusionMatrix(p, t, positive = resolve_positive(positive, levels))
   } else {
-    caret::confusionMatrix(pred, truth)
+    caret::confusionMatrix(p, t)
   }
   by_class <- cm$byClass
   if (is.null(dim(by_class))) {                 # two classes: vector -> 1-row matrix
     by_class <- t(as.matrix(by_class))
     rownames(by_class) <- paste("Class:", cm$positive)
   }
+  if (n_missing > 0) {
+    by_class <- by_class[rownames(by_class) != paste("Class:", edaca_no_prediction), , drop = FALSE]
+  }
+  list(predicted = pred, confusion = cm$table, overall = cm$overall, by_class = by_class,
+       balanced_accuracy = mean(by_class[, "Balanced Accuracy"], na.rm = TRUE),
+       macro_f1 = mean(by_class[, "F1"], na.rm = TRUE),
+       n_missing = n_missing)
+}
+
+## Test-set evaluation (called once, on the chosen model).
+evaluate_test <- function(fit, test_dds, positive = NULL) {
+  truth <- SummarizedExperiment::colData(test_dds)$condition
+  ## predictClassify() is MLSeq's exported predict (S4 method for "MLSeq"):
+  ## stats::predict() would not dispatch to it.
+  pred <- tryCatch(as.character(MLSeq::predictClassify(fit, test_dds)),
+                   error = function(e) rep(NA_character_, length(truth)))
+  m <- edaca_metrics(truth, pred, levels(truth), positive)
   list(predictions = data.frame(sample = colnames(test_dds),
                                 true_class = as.character(truth),
-                                predicted_class = as.character(pred),
+                                predicted_class = m$predicted,
                                 stringsAsFactors = FALSE),
-       confusion = cm$table,
-       overall = cm$overall,
-       by_class = by_class,
-       balanced_accuracy = mean(by_class[, "Balanced Accuracy"], na.rm = TRUE),
-       macro_f1 = mean(by_class[, "F1"], na.rm = TRUE))
+       confusion = m$confusion,
+       overall = m$overall,
+       by_class = m$by_class,
+       balanced_accuracy = m$balanced_accuracy,
+       macro_f1 = m$macro_f1,
+       n_missing = m$n_missing)
 }
 
 ## ---- Full pipeline -------------------------------------------------------------
@@ -554,7 +674,8 @@ run_edaca <- function(v, method, gene_mode = "variance", n_genes = 20,
   fit <- fit_edaca_model(prep$train, method, cv_folds, cv_repeats, tune_length, seed,
                          positive = positive)
   time_s <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
-  list(fit = fit, prep = prep, cv = cv_performance(fit),
+  cv <- edaca_cv_performance(fit, prep$train, method, cv_folds, tune_length, seed)
+  list(fit = fit, prep = prep, cv = cv,
        test = evaluate_test(fit, prep$test, positive), time_s = time_s,
        pca = tryCatch(compute_training_pca(prep), error = function(e) NULL),
        params = list(method = method, gene_mode = gene_mode,
@@ -583,10 +704,13 @@ compare_methods <- function(v, methods = edaca_default_comparison,
       fit <- fit_edaca_model(prep$train, m, cv_folds, cv_repeats, tune_length, seed,
                              positive = positive)
       fits[[m]] <- fit
-      cbind(cv_performance(fit), error = NA_character_)
+      cv <- edaca_cv_performance(fit, prep$train, m, cv_folds, tune_length, seed)
+      cbind(cv, error = attr(cv, "cv_error") %||% NA_character_)
     }, error = function(e) {
       data.frame(cv_kappa = NA_real_, cv_accuracy = NA_real_,
                  cv_kappa_mean = NA_real_, cv_kappa_sd = NA_real_,
+                 cv_kappa_mlseq = NA_real_,
+                 cv_source = if (method_engine(m) %in% c("discrete", "voom")) "EDACA folds" else "caret CV",
                  error = conditionMessage(e))
     })
     rows[[i]] <- data.frame(method = m, res,
@@ -783,6 +907,9 @@ predict_edaca_model <- function(model, counts, labels = NULL) {
   performance <- NULL
   if (!is.null(labels)) {
     lab <- labels$class[match(out$sample, labels$sample)]
+    ## known classes written as in the original design file are accepted too
+    clean <- edaca_clean_labels(lab)
+    lab <- ifelse(!is.na(lab) & !lab %in% model$levels & clean %in% model$levels, clean, lab)
     out$true_class <- lab
     ok <- !is.na(lab) & lab %in% model$levels
     if (sum(!ok) > 0) {
@@ -790,15 +917,13 @@ predict_edaca_model <- function(model, counts, labels = NULL) {
                                 sum(!ok)))
     }
     if (sum(ok) > 0) {
-      truth <- factor(lab[ok], levels = model$levels)
-      p <- factor(out$predicted_class[ok], levels = model$levels)
-      cm <- if (length(model$levels) == 2) {
-        caret::confusionMatrix(p, truth, positive = resolve_positive(model$positive, model$levels))
-      } else caret::confusionMatrix(p, truth)
-      bc <- cm$byClass
-      if (is.null(dim(bc))) { bc <- t(as.matrix(bc)); rownames(bc) <- paste("Class:", cm$positive) }
-      performance <- list(n = sum(ok), confusion = cm$table, overall = cm$overall, by_class = bc,
-                          balanced_accuracy = mean(bc[, "Balanced Accuracy"], na.rm = TRUE))
+      m <- edaca_metrics(lab[ok], out$predicted_class[ok], model$levels, model$positive)
+      if (m$n_missing > 0) {
+        notes <- c(notes, sprintf("%d sample(s) received no usable prediction and count as errors.", m$n_missing))
+      }
+      performance <- list(n = sum(ok), confusion = m$confusion, overall = m$overall,
+                          by_class = m$by_class, balanced_accuracy = m$balanced_accuracy,
+                          n_missing = m$n_missing)
     }
   }
   list(predictions = out, performance = performance, notes = notes, projection = proj)

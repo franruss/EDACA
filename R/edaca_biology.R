@@ -353,7 +353,7 @@ png_base64 <- function(expr, width = 900, height = 600) {
 methods_text <- function(res, data_report_lines = NULL) {
   p <- res$params
   pkg <- function(x) tryCatch(as.character(utils::packageVersion(x)), error = function(e) "NA")
-  sprintf(paste(
+  txt <- sprintf(paste(
     "Classification was performed with EDACA using MLSeq %s and caret %s in R %s.",
     "Samples were split into a training set (%d samples) and a test set (%d samples) as specified in the design file.",
     "On the training samples only, genes with low expression were removed with edgeR::filterByExpr and %s were retained.",
@@ -366,6 +366,14 @@ methods_text <- function(res, data_report_lines = NULL) {
     else if (!is.null(p$gene_source)) sprintf("%d genes from %s", p$n_genes, p$gene_source)
     else sprintf("%d genes from a user-supplied list", p$n_genes),
     p$method, p$cv_folds, p$cv_repeats, p$tune_length, p$seed)
+  if (method_engine(p$method) %in% c("discrete", "voom")) {
+    txt <- sub("Counts were normalised with the TMM method and transformed to log-CPM, with parameters estimated on the training samples and applied to the test samples.",
+               "The raw counts of the selected genes (plus a pseudocount of 1) were normalised with the TMM method inside MLSeq.", txt, fixed = TRUE)
+    txt <- sub("selecting the setting with the highest Cohen's kappa",
+               "selecting the setting with the highest accuracy as implemented in MLSeq; the cross-validated kappa reported was computed from out-of-fold predictions on separate stratified folds",
+               txt, fixed = TRUE)
+  }
+  txt
 }
 
 ## Self-contained HTML report of a run_edaca() result (no pandoc needed).
