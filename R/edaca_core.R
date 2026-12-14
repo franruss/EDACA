@@ -121,16 +121,27 @@ read_counts_file <- function(path) {
   counts
 }
 
-## Read a 3-row design file: sample IDs, class labels, train ("T") / test ("F").
+## Read a design file: sample IDs, class labels and, optionally, a third row
+## with train ("T") / test ("F"). Without the third row 'train' is NA and the
+## split must be made automatically (validate_inputs(..., split = ...)).
 ## Returns a data.frame with one row per sample.
 read_design_file <- function(path) {
   d <- utils::read.delim(path, header = FALSE, sep = "\t", row.names = 1,
                          colClasses = "character", na.strings = c("NA", ""))
-  if (nrow(d) < 3) stop("The design file must have three rows: sample IDs, class labels, T/F.")
+  if (nrow(d) < 2) stop("The design file must have at least two rows: sample IDs and class labels (plus T/F, unless you use the automatic split).")
+  train <- if (nrow(d) >= 3) toupper(trimws(as.character(unlist(d[3, ])))) else NA_character_
   data.frame(sample = edaca_norm_id(unlist(d[1, ])),
              class  = as.character(unlist(d[2, ])),
-             train  = toupper(trimws(as.character(unlist(d[3, ])))),
+             train  = train,
              stringsAsFactors = FALSE, row.names = NULL)
+}
+
+## Write a design in the 3-row format read by read_design_file().
+write_design_file <- function(design, file) {
+  cls <- if (!is.null(design$class_original)) design$class_original else design$class
+  rows <- rbind(c("samples", design$sample), c("type", cls), c("train", design$train))
+  utils::write.table(rows, file, sep = "\t", quote = FALSE,
+                     row.names = FALSE, col.names = FALSE)
 }
 
 ## ---- Validation ---------------------------------------------------------------
@@ -140,7 +151,12 @@ read_design_file <- function(path) {
 ## 'exclude_classes': class labels whose samples are removed before any
 ## analysis (e.g. "NotClassified"). The exclusion depends only on the labels,
 ## so it is applied before the train/test split without any leakage.
-validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL) {
+## 'split': NULL to use the T/F row of the design file, or
+## list(fraction = 0.7, seed = 123) for an automatic stratified split, drawn
+## after the exclusions so that the class proportions refer to the classes
+## actually analysed.
+validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL,
+                            split = NULL) {
   notes <- character(0)
   design_samples_all <- design$sample   # before any removal
 
@@ -165,6 +181,7 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
   ## class labels as plain names (after the exclusion, which uses the labels
   ## of the design file as they are)
   original <- design$class
+  design$class_original <- original
   design$class <- edaca_clean_labels(original)
   changed <- unique(original[original != design$class])
   label_map <- unique(data.frame(original = original, used = design$class,
@@ -174,6 +191,23 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
                               paste(sprintf("'%s' -> %s", changed,
                                             design$class[match(changed, original)]),
                                     collapse = "; ")))
+  }
+  ## training / test assignment
+  if (!is.null(split)) {
+    fraction <- as.numeric(split$fraction %||% 0.7)
+    split_seed <- as.integer(split$seed %||% 123)
+    if (!is.finite(fraction) || fraction <= 0 || fraction >= 1) {
+      stop("The share of training samples must be between 0 and 1.")
+    }
+    design$train <- make_stratified_split(design$class, fraction, split_seed)
+    notes <- c(notes, sprintf("Training and test samples assigned by an automatic stratified split (%.0f%% training, seed %d); the T/F row of the design file, if any, was ignored.",
+                              100 * fraction, split_seed))
+    split_info <- list(mode = "auto", fraction = fraction, seed = split_seed)
+  } else {
+    if (all(is.na(design$train))) {
+      stop("The design file has no T/F row: choose the automatic stratified split, or add a third row with T (training) or F (test).")
+    }
+    split_info <- list(mode = "design")
   }
   bad_flag <- !design$train %in% c("T", "F")
   if (any(bad_flag)) {
@@ -228,7 +262,7 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
   }
 
   list(counts = counts, design = design, class_table = tab, notes = notes,
-       label_map = label_map)
+       label_map = label_map, split = split_info)
 }
 
 ## Text summary of a validated dataset (shown before any model is fitted).
@@ -245,8 +279,9 @@ format_data_report <- function(v) {
 
 ## ---- Train/test split -----------------------------------------------------------
 
-## Stratified random split, used by the benchmark and available to users who
-## do not provide their own T/F row.
+## Stratified random split (caret::createDataPartition): each class keeps
+## about the same proportion in training and test. Used by the benchmark and
+## by the app when the user chooses the automatic split.
 make_stratified_split <- function(labels, train_fraction = 0.7, seed = 123) {
   set.seed(seed)
   idx <- caret::createDataPartition(factor(labels), p = train_fraction, list = FALSE)[, 1]
@@ -683,7 +718,7 @@ run_edaca <- function(v, method, gene_mode = "variance", n_genes = 20,
                      cv_repeats = cv_repeats, tune_length = tune_length,
                      seed = seed, levels = prep$levels,
                      positive = resolve_positive(positive, prep$levels),
-                     gene_source = gene_source))
+                     gene_source = gene_source, split = v$split))
 }
 
 ## Comparison mode: fit every method on the same training data and folds and
@@ -726,7 +761,7 @@ compare_methods <- function(v, methods = edaca_default_comparison,
                      cv_folds = cv_folds, cv_repeats = cv_repeats,
                      tune_length = tune_length, seed = seed, levels = prep$levels,
                      positive = resolve_positive(positive, prep$levels),
-                     gene_source = gene_source))
+                     gene_source = gene_source, split = v$split))
 }
 
 ## After compare_methods(): evaluate ONE chosen method on the test set,

@@ -355,13 +355,17 @@ methods_text <- function(res, data_report_lines = NULL) {
   pkg <- function(x) tryCatch(as.character(utils::packageVersion(x)), error = function(e) "NA")
   txt <- sprintf(paste(
     "Classification was performed with EDACA using MLSeq %s and caret %s in R %s.",
-    "Samples were split into a training set (%d samples) and a test set (%d samples) as specified in the design file.",
+    "Samples were split into a training set (%d samples) and a test set (%d samples) %s.",
     "On the training samples only, genes with low expression were removed with edgeR::filterByExpr and %s were retained.",
     "Counts were normalised with the TMM method and transformed to log-CPM, with parameters estimated on the training samples and applied to the test samples.",
     "The algorithm %s was tuned by %d-fold cross-validation repeated %d time(s) on the training samples, trying %d values for each hyperparameter and selecting the setting with the highest Cohen's kappa (random seed %d).",
     "The final model was evaluated once on the test samples."),
     pkg("MLSeq"), pkg("caret"), paste(R.version$major, R.version$minor, sep = "."),
     ncol(res$prep$train), ncol(res$prep$test),
+    if (identical(p$split$mode, "auto"))
+      sprintf("by a stratified random split that keeps the class proportions (caret::createDataPartition, %.0f%% training, seed %d)",
+              100 * p$split$fraction, p$split$seed)
+    else "as specified in the design file",
     if (p$gene_mode == "variance") sprintf("the %d genes with the highest variance across the training samples", p$n_genes)
     else if (!is.null(p$gene_source)) sprintf("%d genes from %s", p$n_genes, p$gene_source)
     else sprintf("%d genes from a user-supplied list", p$n_genes),
