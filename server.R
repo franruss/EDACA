@@ -29,6 +29,24 @@ shinyServer(function(input, output, session) {
 
   num <- function(x) as.numeric(x)
 
+  ## Split request for validate_inputs(): NULL = T/F row of the design file.
+  split_request <- function(sfx = "") {
+    if (!identical(input[[paste0("split_mode", sfx)]], "auto")) return(NULL)
+    list(fraction = num(input[[paste0("train_frac", sfx)]]),
+         seed = num(input[[paste0("split_seed", sfx)]]))
+  }
+
+  ## Download of the validated design (samples used, T/F actually applied).
+  design_download <- function(checked, raw, sfx) {
+    downloadHandler(
+      filename = function() sprintf("design_%s%s.txt", raw()$name,
+                                    if (identical(input[[paste0("split_mode", sfx)]], "auto"))
+                                      sprintf("_split%.0f_seed%d", 100 * num(input[[paste0("train_frac", sfx)]]),
+                                              as.integer(num(input[[paste0("split_seed", sfx)]]))) else ""),
+      content = function(file) write_design_file(checked()$design, file)
+    )
+  }
+
   ## In observers a validation message would not be shown anywhere: show
   ## errors as a notification instead.
   notify <- function(expr) {
@@ -115,7 +133,8 @@ shinyServer(function(input, output, session) {
   checked1 <- reactive({
     r <- raw1()
     safely(validate_inputs(r$counts, r$design, cv_folds = num(input$cross_val),
-                           exclude_classes = input$exclude_classes))
+                           exclude_classes = input$exclude_classes,
+                           split = split_request("")))
   })
 
   output$data_report <- renderText(format_data_report(checked1()))
@@ -124,11 +143,15 @@ shinyServer(function(input, output, session) {
     datatable(raw1()$counts, options = list(scrollX = TRUE, pageLength = 10))
   })
 
+  ## With the automatic split, show the T/F actually assigned.
   output$results9 <- renderDT({
-    d <- raw1()$design
-    datatable(data.frame(sample = d$sample, class = d$class, train = d$train),
+    d <- if (identical(input$split_mode, "auto")) checked1()$design else raw1()$design
+    cls <- if (!is.null(d$class_original)) d$class_original else d$class
+    datatable(data.frame(sample = d$sample, class = cls, train = d$train),
               options = list(pageLength = 10))
   })
+
+  output$download_design <- design_download(checked1, raw1, "")
 
   ## ---- Tab 1: training and test ---------------------------------------------
 
@@ -526,10 +549,13 @@ shinyServer(function(input, output, session) {
   checked2 <- reactive({
     r <- raw2()
     safely(validate_inputs(r$counts, r$design, cv_folds = num(input$cross_val2),
-                           exclude_classes = input$exclude_classes2))
+                           exclude_classes = input$exclude_classes2,
+                           split = split_request("2")))
   })
 
   output$data_report2 <- renderText(format_data_report(checked2()))
+
+  output$download_design2 <- design_download(checked2, raw2, "2")
 
   comparison <- eventReactive(input$run2, {
     v <- checked2()

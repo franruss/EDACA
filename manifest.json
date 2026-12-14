@@ -6245,6 +6245,31 @@
         "RemoteSha": "2.1.1"
       }
     },
+    "rstudioapi": {
+      "Source": "CRAN",
+      "Repository": "https://cran.rstudio.com",
+      "description": {
+        "Package": "rstudioapi",
+        "Title": "Safely Access the RStudio API",
+        "Description": "Access the RStudio API (if available) and provide informative error\n    messages when it's not.",
+        "Version": "0.18.0",
+        "Authors@R": "c(\n    person(\"Kevin\", \"Ushey\", role = c(\"aut\", \"cre\"), email = \"kevin@rstudio.com\"),\n    person(\"JJ\", \"Allaire\", role = c(\"aut\"), email = \"jj@posit.co\"),\n    person(\"Hadley\", \"Wickham\", role = c(\"aut\"), email = \"hadley@posit.co\"),\n    person(\"Gary\", \"Ritchie\", role = c(\"aut\"), email = \"gary@posit.co\"),\n    person(family = \"RStudio\", role = \"cph\")\n    )",
+        "Maintainer": "Kevin Ushey <kevin@rstudio.com>",
+        "License": "MIT + file LICENSE",
+        "URL": "https://rstudio.github.io/rstudioapi/,\nhttps://github.com/rstudio/rstudioapi",
+        "BugReports": "https://github.com/rstudio/rstudioapi/issues",
+        "RoxygenNote": "7.3.3",
+        "Suggests": "testthat, knitr, rmarkdown, clipr, covr, curl, jsonlite,\nwithr",
+        "VignetteBuilder": "knitr",
+        "Encoding": "UTF-8",
+        "NeedsCompilation": "no",
+        "Packaged": "2026-01-15 18:05:24 UTC; kevin",
+        "Author": "Kevin Ushey [aut, cre],\n  JJ Allaire [aut],\n  Hadley Wickham [aut],\n  Gary Ritchie [aut],\n  RStudio [cph]",
+        "Repository": "CRAN",
+        "Date/Publication": "2026-01-16 09:10:02 UTC",
+        "Built": "R 4.5.3; ; 2026-03-28 18:48:37 UTC; windows"
+      }
+    },
     "rvest": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -7500,7 +7525,7 @@
   },
   "files": {
     "CHANGES.md": {
-      "checksum": "97467355f540b37b5fad8afe08671f40"
+      "checksum": "e87624d31cc2fb36d651e84596ae57cb"
     },
     "data_mrna_seq_read_counts.txt.gz": {
       "checksum": "193a3820c85a6415bb728dcad922aedc"
@@ -7509,7 +7534,7 @@
       "checksum": "8b17eddbb0e2cabadf8978ee4dce9069"
     },
     "DESCRIPTION": {
-      "checksum": "c796ff914617e4b7eb2c1eb2ea417467"
+      "checksum": "9082cd5c13c5648fbbed9158674461ed"
     },
     "design_data_mrna_seq_read_counts.txt": {
       "checksum": "ea8827faa783500b0524e543ee6f6192"
@@ -7524,25 +7549,25 @@
       "checksum": "0c88028bf3aa6a6a143ed846f2be1ea4"
     },
     "R/edaca_biology.R": {
-      "checksum": "0a0effa3281f046194a3fafd80b0d255"
+      "checksum": "fbaa46d13a7265059fb0d82513255c1b"
     },
     "R/edaca_core.R": {
-      "checksum": "b1d4ae2c5d5a8bf7ca828242dd2991c0"
+      "checksum": "d367a6340141cdddab94df803ef0c71b"
     },
     "README.md": {
       "checksum": "362532783268c6d00279cc1d47c12980"
     },
     "scripts/benchmark.R": {
-      "checksum": "53984d0690019c696f191a1ca1931ef1"
+      "checksum": "e0c3bc721501953ae1bd226e076efbe5"
     },
     "scripts/build_pretrained_models.R": {
       "checksum": "e498725a19dc1fd5f798c53cc637b26f"
     },
     "server.R": {
-      "checksum": "49290c1f54625eafb7c18c8113957d97"
+      "checksum": "a9a3b2e734ce5c55c36031f5b0d29e13"
     },
     "ui.R": {
-      "checksum": "2bb43ea9869ea2593762e672cf71033d"
+      "checksum": "a193c3ffb6ea421989b9a4b52705c2b0"
     }
   },
   "users": null

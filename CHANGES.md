@@ -1,3 +1,25 @@
+# EDACA 0.2.1 (14 December 2026)
+
+**Automatic stratified split.** In both the training tab and the comparison tab you can now
+choose "Automatic stratified split" instead of the T/F row of the design file.
+
+- The samples of each class are assigned to training and test in the same proportion
+  (`caret::createDataPartition`, function `make_stratified_split()`, the same one used by
+  the benchmark). You choose the share of training samples (0.5 to 0.9, default 0.7) and the
+  seed of the split (default 123); the same seed gives the same split.
+- The split is drawn after the excluded classes are removed, so the proportions refer to the
+  classes actually analysed.
+- With the automatic split the design file can have only two rows (sample IDs and classes).
+  Without a T/F row and without the automatic split, the app says what to do.
+- "Download the design file with this split" saves the design actually used (samples kept,
+  original class names, T/F applied) in the usual three-row format, to reuse or to publish
+  it with the results.
+- The data check, the HTML report and the saved model record the split (share and seed), and
+  the draft Methods text describes it.
+- Functions: `read_design_file()` accepts two rows, `validate_inputs(..., split =
+  list(fraction, seed))`, new `write_design_file()`. Scripts that do not pass `split` behave
+  exactly as before.
+
 # EDACA 0.2.0 (14 December 2026)
 
 Three corrections that were first applied in scripts/benchmark.R are now part of the app,

@@ -6,10 +6,25 @@ expression_help <- tagList(
 )
 
 design_help <- tagList(
-  helpText("Design file: three tab-separated rows with the sample identifiers, the known class of each sample, and 'T' (training) or 'F' (test)."),
+  helpText("Design file: three tab-separated rows with the sample identifiers, the known class of each sample, and 'T' (training) or 'F' (test). With the automatic stratified split the third row is not needed."),
   tags$pre("samples  ID27  ID33  ID68  ID70\ntype     CMS1  CMS2  CMS3  NotClassified\ntrain    T     T     T     F")
 )
 
+
+## How training and test samples are assigned (suffix "" for tab 1, "2" for tab 2).
+split_inputs <- function(sfx = "") {
+  id <- function(x) paste0(x, sfx)
+  tagList(
+    radioButtons(id("split_mode"), "Training and test samples:",
+                 c("As in the T/F row of my design file" = "design",
+                   "Automatic stratified split" = "auto")),
+    conditionalPanel(sprintf("input.%s == 'auto'", id("split_mode")),
+      sliderInput(id("train_frac"), "Share of samples used for training:",
+                  min = 0.5, max = 0.9, value = 0.7, step = 0.05, width = 250),
+      numericInput(id("split_seed"), "Random seed of the split:", value = 123, width = 200),
+      helpText("The samples of each class are divided in the same proportion, so training and test sets have the same class balance. The split is drawn after the excluded classes are removed. Download the design file with the split to reuse it or to report it."))
+  )
+}
 
 ## Inputs to choose the genes used by the model (suffix "" for tab 1, "2" for tab 2).
 gene_source_inputs <- function(sfx = "", default_n = 300) {
@@ -62,7 +77,7 @@ shinyUI(fluidPage(
   ))),
 
   titlePanel("EDACA: Expression DAta Classifier App"),
-  navbarPage("A Web App for Classifying RNASeq Expression Data (version 0.2.0, 14/December/2026)",
+  navbarPage("A Web App for Classifying RNASeq Expression Data (version 0.2.1, 14/December/2026)",
 
     ## ---- Tab 1: one method, trained and tested -------------------------------
     tabPanel("Supervised Machine Learning Algorithms",
@@ -75,6 +90,7 @@ shinyUI(fluidPage(
                     accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv", ".gz", ".zip")),
           fileInput("file4", "Upload a design file",
                     accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv")),
+          split_inputs(""),
           uiOutput("exclude_ui"),
           hint("Samples of the excluded classes are removed before the analysis (for example 'NotClassified', which is not a biological subtype)."),
           uiOutput("positive_ui"),
@@ -101,7 +117,9 @@ shinyUI(fluidPage(
             tabPanel("1 · Data",
               h4("Data check"), verbatimTextOutput("data_report"),
               h4("Your expression file"), DTOutput("results8"),
-              h4("Your design file"), DTOutput("results9")),
+              h4("Your design file"),
+              downloadButton("download_design", "Download the design file with this split"),
+              DTOutput("results9")),
 
             tabPanel("2 · Results",
               div(class = "edaca-summary edaca-box", uiOutput("plain_summary")),
@@ -177,6 +195,7 @@ shinyUI(fluidPage(
                     accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv", ".gz", ".zip")),
           fileInput("file2", "Upload a design file",
                     accept = c("text/plain", "text/tab-separated-values", ".txt", ".tsv")),
+          split_inputs("2"),
           uiOutput("exclude_ui2"),
           uiOutput("positive_ui2"),
           gene_source_inputs("2"),
@@ -189,7 +208,8 @@ shinyUI(fluidPage(
           width = 10
         ),
         mainPanel(
-          tabsetPanel(tabPanel("Data check", verbatimTextOutput("data_report2"))),
+          tabsetPanel(tabPanel("Data check", verbatimTextOutput("data_report2"),
+                               downloadButton("download_design2", "Download the design file with this split"))),
           tags$hr(),
           tabsetPanel(tabPanel("Ranking by cross-validated kappa (training set only)", DTOutput("explore_methods"))),
           tags$hr(),
