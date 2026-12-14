@@ -415,8 +415,12 @@ shinyServer(function(input, output, session) {
       sprintf("Number of Repeats: %d", p$cv_repeats),
       sprintf("Tuning grid size (values tried for each hyperparameter): %d", p$tune_length),
       sprintf("Random seed: %d", p$seed),
-      sprintf("Cross-validated kappa (training set): %.4f", r$cv$cv_kappa),
+      sprintf("Cross-validated kappa (training set): %.4f%s", r$cv$cv_kappa,
+              if (identical(r$cv$cv_source, "EDACA folds"))
+                sprintf(" (out-of-fold predictions on EDACA's folds; MLSeq's internal estimate: %.4f)", r$cv$cv_kappa_mlseq) else ""),
       sprintf("Total Comparisons: %d", nrow(pred)),
+      if (isTRUE(r$test$n_missing > 0))
+        sprintf("Samples with no usable prediction (counted as wrong): %d", r$test$n_missing),
       sprintf("Right predictions: %d", n_right),
       sprintf("Wrong predictions: %d", nrow(pred) - n_right),
       sprintf("Testing Accuracy: %.4f", n_right / nrow(pred)),
@@ -548,6 +552,8 @@ shinyServer(function(input, output, session) {
     tab <- data.frame(
       "rank" = seq_len(nrow(r)), "method" = r$method,
       "CV kappa (pooled)" = round(r$cv_kappa, 4),
+      "CV computed by" = r$cv_source,
+      "MLSeq internal CV kappa" = ifelse(r$cv_source == "EDACA folds", round(r$cv_kappa_mlseq, 4), NA),
       "CV kappa (mean over folds)" = round(r$cv_kappa_mean, 4),
       "CV kappa SD" = round(r$cv_kappa_sd, 4),
       "CV accuracy" = round(r$cv_accuracy, 4),
@@ -577,6 +583,8 @@ shinyServer(function(input, output, session) {
       sprintf("Cross-validation: %d folds, %d repeat(s); seed %d", p$cv_folds, p$cv_repeats, p$seed),
       describe_positive(p$positive, p$levels),
       sprintf("Test samples: %d", nrow(t$predictions)),
+      if (isTRUE(t$n_missing > 0))
+        sprintf("Samples with no usable prediction (counted as wrong): %d", t$n_missing),
       sprintf("Testing Accuracy: %.4f (95%% CI %.4f-%.4f), no-information rate %.4f",
               t$overall["Accuracy"], t$overall["AccuracyLower"],
               t$overall["AccuracyUpper"], t$overall["AccuracyNull"]),
