@@ -62,7 +62,7 @@ shinyUI(fluidPage(
   ))),
 
   titlePanel("EDACA: Expression DAta Classifier App"),
-  navbarPage("A Web App for Classifying RNASeq Expression Data",
+  navbarPage("A Web App for Classifying RNASeq Expression Data (version 0.2.0, 14/December/2026)",
 
     ## ---- Tab 1: one method, trained and tested -------------------------------
     tabPanel("Supervised Machine Learning Algorithms",
