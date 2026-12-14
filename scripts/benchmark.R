@@ -8,8 +8,28 @@
 ##        same functions used by the web app (R/edaca_core.R), and evaluates
 ##        the top-ranked method once on the test set.
 ##
-## Run from the root folder of the app:  source("scripts/benchmark.R")
+## Run it with source("scripts/benchmark.R") or the Source button of RStudio:
+## the script moves to the root folder of the app that contains it, so every
+## relative path (R/, GDCdata/, benchmark/) points inside that folder, even
+## if R was started in another folder (e.g. an older copy of EDACA).
 ## =============================================================================
+
+## ---- Root folder of the app: the folder above scripts/ --------------------------
+local({
+  this_file <- tryCatch(normalizePath(sys.frame(1)$ofile, winslash = "/"),
+                        error = function(e) NA_character_)
+  if (is.na(this_file) && requireNamespace("rstudioapi", quietly = TRUE) &&
+      rstudioapi::isAvailable()) {
+    p <- rstudioapi::getSourceEditorContext()$path
+    if (nzchar(p) && grepl("benchmark\\.R$", p)) this_file <- normalizePath(p, winslash = "/")
+  }
+  if (!is.na(this_file)) setwd(dirname(dirname(this_file)))
+})
+if (!file.exists("R/edaca_core.R")) {
+  stop("Cannot find R/edaca_core.R in ", getwd(),
+       ". Open the EDACA folder (e.g. setwd(\"C:/.../EDACA_v0.2.0\")) and run source(\"scripts/benchmark.R\").")
+}
+message("EDACA folder: ", normalizePath(getwd(), winslash = "/"))
 
 library(TCGAbiolinks)
 library(SummarizedExperiment)
@@ -82,19 +102,37 @@ choose_best_label <- function(pheno) {
 
 ### 3. Download one project
 
-## Folder where GDCdownload() stores the files (its default is "GDCdata").
-gdc_dir <- "GDCdata"
+## Folder where GDCdownload() stores the files (its default is "GDCdata"),
+## as a full path, so it does not depend on how the script is started.
+gdc_dir <- normalizePath("GDCdata", winslash = "/", mustWork = FALSE)
+message("GDC download folder: ", gdc_dir,
+        if (dir.exists(gdc_dir)) "" else "  (not found: files will be downloaded here)")
+## Windows refuses paths longer than 260 characters unless long paths are
+## enabled; GDC adds up to about 180 characters (project, category, type,
+## file id, file name), so the GDC folder itself must stay under ~80.
+if (.Platform$OS.type == "windows" && nchar(gdc_dir) > 75) {
+  message("Warning: the path of the GDC folder is long (", nchar(gdc_dir), " characters). ",
+          "On Windows the full paths of the GDC files may exceed 260 characters: ",
+          "move the EDACA folder closer to the root of the disk (e.g. C:/EDACA) or enable long paths.")
+}
 
 ## Which files of a GDC query are already in the download folder.
-## A file counts as present when a file with the same name exists anywhere
-## under the project's folder (GDCdata/<project>/...), whatever the version of
-## TCGAbiolinks that wrote it, and is not empty (an interrupted download).
-gdc_files_present <- function(query, directory = "GDCdata") {
+## GDCdownload() saves each file as <folder>/<project>/.../<file id>/<file name>.
+## A file counts as present when a non-empty file with the same name, or a
+## folder named with its GDC file id, exists anywhere under <folder>/<project>,
+## whatever the version of TCGAbiolinks that wrote it.
+gdc_files_present <- function(query, project, directory = gdc_dir) {
   res <- TCGAbiolinks::getResults(query)
-  proj_dir <- file.path(directory, unique(res$project)[1])
+  proj_dir <- file.path(directory, project)
   have <- list.files(proj_dir, recursive = TRUE, full.names = TRUE)
-  have <- have[file.size(have) > 0]
-  list(n = nrow(res), missing = setdiff(res$file_name, basename(have)))
+  ## file.size() can return NA on Windows for very long paths even when
+  ## list.files() sees the file: such a file counts as present
+  sz <- file.size(have)
+  have <- have[is.na(sz) | sz > 0]
+  file_ids <- if (!is.null(res$id)) res$id else res$file_id
+  present <- res$file_name %in% basename(have) | file_ids %in% basename(dirname(have))
+  list(n = nrow(res), n_local = length(have), present = present,
+       missing = res$file_name[!present], local_example = utils::head(basename(have), 2))
 }
 download_tcga_project <- function(project) {
   message("\n===== Processing ", project, " =====")
@@ -108,17 +146,25 @@ download_tcga_project <- function(project) {
     error = function(e) { message("Query error: ", e$message); NULL })
   if (is.null(query)) return(FALSE)
 
-  ## Skip the download when every file of the query is already in GDCdata
-  chk <- gdc_files_present(query, directory = gdc_dir)
+  ## Skip the download when every file of the query is already in GDCdata;
+  ## otherwise download only the missing files.
+  chk <- gdc_files_present(query, project, directory = gdc_dir)
   ok <- TRUE   # defined here, so a leftover check below never sees another 'ok'
   if (length(chk$missing) == 0) {
     message(project, " data already present!")
   } else {
-    if (length(chk$missing) < chk$n) {
-      message(project, ": ", chk$n - length(chk$missing), " of ", chk$n,
-              " files already present, downloading the other ", length(chk$missing))
+    message(project, ": ", chk$n - length(chk$missing), " of ", chk$n,
+            " files already present (", chk$n_local, " files in ",
+            file.path(gdc_dir, project), "), downloading the other ", length(chk$missing))
+    if (chk$n_local > 0 && length(chk$missing) == chk$n) {
+      message("  None of the local files matches the current GDC release. Example of a file GDC expects: ",
+              chk$missing[1], "; example of a local file: ", paste(chk$local_example, collapse = ", "),
+              ". GDC may have replaced the files: to keep the old data and only add the sex labels, ",
+              "set run_part1 <- FALSE and add_sex_labels <- TRUE.")
     }
-    ok <- tryCatch({ GDCdownload(query, directory = gdc_dir, files.per.chunk = 100); TRUE },
+    q_missing <- query
+    q_missing$results[[1]] <- q_missing$results[[1]][!chk$present, , drop = FALSE]
+    ok <- tryCatch({ GDCdownload(q_missing, directory = gdc_dir, files.per.chunk = 100); TRUE },
                    error = function(e) { message("Download failed: ", e$message); FALSE })
     if (!ok) return(FALSE)
   }
@@ -182,6 +228,42 @@ if (run_part1) for (proj in cancer_names) {
                 sep = "\t", quote = FALSE, col.names = FALSE)
     message("saved design for label ", lab, " (", length(ids), " samples)")
   }
+}
+
+## -----------------------------------------------------------------------------
+## PART 1b. Add the sex labels only, without downloading the counts again.
+## Reads the sex of each patient from the GDC clinical data (a small query, no
+## count files) and writes one design file per project for the samples already
+## in benchmark/data/<project>_counts.txt. Recent GDC releases call the column
+## sex_at_birth; older ones gender.
+## -----------------------------------------------------------------------------
+add_sex_labels <- FALSE
+
+if (add_sex_labels) for (proj in cancer_names) {
+  counts_file <- file.path(data_dir, paste0(proj, "_counts.txt"))
+  if (!file.exists(counts_file)) { message(proj, ": no counts file, skipped"); next }
+  ids <- strsplit(readLines(counts_file, n = 1), "\t")[[1]]
+  ids <- ids[ids != ""]
+  clin <- tryCatch(TCGAbiolinks::GDCquery_clinic(proj, type = "clinical"),
+                   error = function(e) { message(proj, ": clinical query failed: ", e$message); NULL })
+  if (is.null(clin)) next
+  sex_col <- intersect(c("sex_at_birth", "gender", "sex"), colnames(clin))[1]
+  if (is.na(sex_col)) {
+    message(proj, ": no sex column in the clinical data. Columns with 'sex' or 'gender': ",
+            paste(grep("sex|gender", colnames(clin), value = TRUE, ignore.case = TRUE), collapse = ", "))
+    next
+  }
+  lbl <- as.character(clin[[sex_col]][match(substr(ids, 1, 12), clin$submitter_id)])
+  valid <- !is.na(lbl) & lbl != "" & !tolower(lbl) %in% c("not reported", "unknown")
+  if (length(unique(lbl[valid])) < 2) {
+    message(proj, ": only one sex (", paste(unique(lbl[valid]), collapse = ", "), "), skipped")
+    next
+  }
+  design <- make_edaca_design(ids[valid], lbl[valid])
+  write.table(design, file.path(data_dir, paste0(proj, "_design_", sex_col, ".txt")),
+              sep = "\t", quote = FALSE, col.names = FALSE)
+  message(proj, ": saved design for label ", sex_col, " (", sum(valid), " samples: ",
+          paste(names(table(lbl[valid])), table(lbl[valid]), collapse = ", "), ")")
 }
 
 ## =============================================================================
