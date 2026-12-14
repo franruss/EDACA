@@ -5923,6 +5923,35 @@
         "Archs": "x64"
       }
     },
+    "randomForest": {
+      "Source": "CRAN",
+      "Repository": "https://cran.rstudio.com",
+      "description": {
+        "Package": "randomForest",
+        "Title": "Breiman and Cutlers Random Forests for Classification and\nRegression",
+        "Version": "4.7-1.2",
+        "Date": "2022-01-24",
+        "Depends": "R (>= 4.1.0), stats",
+        "Suggests": "RColorBrewer, MASS",
+        "Authors@R": "c(person(\"Leo\", \"Breiman\", role = \"aut\",\n                    comment = \"Fortran original\"),\n             person(\"Adele\", \"Cutler\", role = \"aut\",\n\t            comment = \"Fortran original\"),\n             person(\"Andy\", \"Liaw\", role = c(\"aut\", \"cre\"),\n                    email = \"andy_liaw@merck.com\",\n\t\t    comment = \"R port\"),\n             person(\"Matthew\", \"Wiener\", role = \"aut\",\n\t            comment = \"R port\"))",
+        "Description": "Classification and regression based on a forest of trees using random inputs, based on Breiman (2001) <DOI:10.1023/A:1010933404324>.",
+        "License": "GPL (>= 2)",
+        "URL": "https://www.stat.berkeley.edu/~breiman/RandomForests/",
+        "NeedsCompilation": "yes",
+        "Packaged": "2024-09-22 08:30:17 UTC; hornik",
+        "Repository": "CRAN",
+        "Date/Publication": "2024-09-22 09:14:44 UTC",
+        "Author": "Leo Breiman [aut] (Fortran original),\n  Adele Cutler [aut] (Fortran original),\n  Andy Liaw [aut, cre] (R port),\n  Matthew Wiener [aut] (R port)",
+        "Maintainer": "Andy Liaw <andy_liaw@merck.com>",
+        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:16:28 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemotePkgRef": "randomForest",
+        "RemoteRef": "randomForest",
+        "RemoteRepos": "https://cran.rstudio.com",
+        "RemoteSha": "4.7-1.2"
+      }
+    },
     "rappdirs": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -7524,6 +7553,426 @@
     }
   },
   "files": {
+    "benchmark/data/TCGA-ACC_counts.txt": {
+      "checksum": "7058dd38ecc326599874b18bbeb79555"
+    },
+    "benchmark/data/TCGA-ACC_design_classification_of_tumor.txt": {
+      "checksum": "5a90c27c58167a79743baca0c69edee6"
+    },
+    "benchmark/data/TCGA-ACC_design_ensat_pathologic_stage.txt": {
+      "checksum": "f2082b375efd66ed098e2889cdf87c54"
+    },
+    "benchmark/data/TCGA-ACC_design_ensat_pathologic_t.txt": {
+      "checksum": "096cd15481fef256746895477cbf1153"
+    },
+    "benchmark/data/TCGA-ACC_design_ethnicity.txt": {
+      "checksum": "b7ec8fd7d3559d0cb5ea3114eedc3eb2"
+    },
+    "benchmark/data/TCGA-ACC_design_follow_ups_disease_response.txt": {
+      "checksum": "4e4f2b7cb6341b7700856bb5b3d9be5f"
+    },
+    "benchmark/data/TCGA-ACC_design_paper_MethyLevel.txt": {
+      "checksum": "2a3de115ee69dc00fe98dbef9456751e"
+    },
+    "benchmark/data/TCGA-ACC_design_paper_mRNA_K4.txt": {
+      "checksum": "6abd8b6beee7a0801332e776506205dc"
+    },
+    "benchmark/data/TCGA-ACC_design_paper_OncoSign.txt": {
+      "checksum": "bb04d6ec6bc8a0962a503c82fe2fb126"
+    },
+    "benchmark/data/TCGA-ACC_design_prior_malignancy.txt": {
+      "checksum": "4bfb559186bcb0aaa83a0499428a423a"
+    },
+    "benchmark/data/TCGA-ACC_design_race.txt": {
+      "checksum": "7928bb2d73babd6a4faa44c179f88aa9"
+    },
+    "benchmark/data/TCGA-ACC_design_residual_disease.txt": {
+      "checksum": "57ffea1d8f7b262eb1b10fcfa1c8604e"
+    },
+    "benchmark/data/TCGA-ACC_design_sex_at_birth.txt": {
+      "checksum": "9e5e5ca271a8100286b566fd280ad7a4"
+    },
+    "benchmark/data/TCGA-BRCA_counts.txt": {
+      "checksum": "e5ae12a738f9ab0b6662fa9ab0ff53cd"
+    },
+    "benchmark/data/TCGA-BRCA_design_ajcc_pathologic_stage.txt": {
+      "checksum": "fd7826a4842874e277e65348f092d1ac"
+    },
+    "benchmark/data/TCGA-BRCA_design_ajcc_pathologic_t.txt": {
+      "checksum": "f7a7a0111c195aa6c677122574d72612"
+    },
+    "benchmark/data/TCGA-BRCA_design_classification_of_tumor.txt": {
+      "checksum": "5e3f9c28b1966f1662f61c3aa849ced0"
+    },
+    "benchmark/data/TCGA-BRCA_design_definition.txt": {
+      "checksum": "9952715d78162c6c5c7bed74c7a426f5"
+    },
+    "benchmark/data/TCGA-BRCA_design_ethnicity.txt": {
+      "checksum": "623de0e4bd46e28b2df0d491cce0fe5b"
+    },
+    "benchmark/data/TCGA-BRCA_design_follow_ups_disease_response.txt": {
+      "checksum": "edced67553a6c8e6716069d09277d954"
+    },
+    "benchmark/data/TCGA-BRCA_design_paper_BRCA_Subtype_PAM50.txt": {
+      "checksum": "35ab1f9468d14aa96e81be6a1d8e524c"
+    },
+    "benchmark/data/TCGA-BRCA_design_paper_pathologic_stage.txt": {
+      "checksum": "ec0ca27b16cef47819418113a63531c1"
+    },
+    "benchmark/data/TCGA-BRCA_design_prior_malignancy.txt": {
+      "checksum": "a0634e38a7450ae334c10bcfe6deeed7"
+    },
+    "benchmark/data/TCGA-BRCA_design_race.txt": {
+      "checksum": "c003e6c8384f7b49c0a5dab18b6454a1"
+    },
+    "benchmark/data/TCGA-BRCA_design_sample_type.txt": {
+      "checksum": "d78cdb35d961e56866f55f7db0cbceec"
+    },
+    "benchmark/data/TCGA-BRCA_design_sex_at_birth.txt": {
+      "checksum": "3e00e05f2e928d991c3ed8f4c803e368"
+    },
+    "benchmark/data/TCGA-BRCA_design_specimen_type.txt": {
+      "checksum": "2bd6fdee553409833ae18e555abfd22f"
+    },
+    "benchmark/data/TCGA-BRCA_design_synchronous_malignancy.txt": {
+      "checksum": "ac7e6bf2ce4995f02d1114d628d0f787"
+    },
+    "benchmark/data/TCGA-BRCA_design_tissue_type.txt": {
+      "checksum": "21ee1a8b721d9388ad86dab109275c5e"
+    },
+    "benchmark/data/TCGA-BRCA_design_tumor_descriptor.txt": {
+      "checksum": "594e74a781f7adad34312c6fe63100a6"
+    },
+    "benchmark/data/TCGA-CHOL_counts.txt": {
+      "checksum": "403b3981d9b70802420bab342761d4fd"
+    },
+    "benchmark/data/TCGA-CHOL_design_ajcc_pathologic_stage.txt": {
+      "checksum": "1d80b8c0e33ad5d6eb2a536af3819a55"
+    },
+    "benchmark/data/TCGA-CHOL_design_ajcc_pathologic_t.txt": {
+      "checksum": "bcff72ac3e111777e3ddad89c04561ec"
+    },
+    "benchmark/data/TCGA-CHOL_design_child_pugh_classification.txt": {
+      "checksum": "283ac94cd57e367c8c81b3d4e974ceb5"
+    },
+    "benchmark/data/TCGA-CHOL_design_classification_of_tumor.txt": {
+      "checksum": "603f528d295f606d1a58c2f909d59831"
+    },
+    "benchmark/data/TCGA-CHOL_design_definition.txt": {
+      "checksum": "0b59249e10099b3c59d36a7869dbf68d"
+    },
+    "benchmark/data/TCGA-CHOL_design_ethnicity.txt": {
+      "checksum": "fbbd2f3c408749739a138af4f6470deb"
+    },
+    "benchmark/data/TCGA-CHOL_design_follow_ups_disease_response.txt": {
+      "checksum": "0854a3345efddb00a7f38dec96649645"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_ajcc_pathologic_tumor_stage.txt": {
+      "checksum": "56d6c2325eff7406eb1759614dc7c647"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_ajcc_tumor_pathologic_pt.txt": {
+      "checksum": "e48ad9f81d47b7fb4a9978d10fcd5d8c"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_gender.txt": {
+      "checksum": "9b0ef33059deb23cdc542a8e2a855618"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_histologic.subtype.txt": {
+      "checksum": "15c6081baa981e638174ee8685f0edf7"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_race.txt": {
+      "checksum": "850577fb429918d20c5caed8509258e1"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_SUBTYPE..select.one..txt": {
+      "checksum": "9cf7150688c22d45ef955e2a0e0f9397"
+    },
+    "benchmark/data/TCGA-CHOL_design_paper_tumor_grade.txt": {
+      "checksum": "a3b2308472bca04474c004623d9aa8a5"
+    },
+    "benchmark/data/TCGA-CHOL_design_prior_malignancy.txt": {
+      "checksum": "f665b679007c2da8fc6d324a8de117bb"
+    },
+    "benchmark/data/TCGA-CHOL_design_race.txt": {
+      "checksum": "5d63cb9641b6096799f4b3e5b799e4a4"
+    },
+    "benchmark/data/TCGA-CHOL_design_residual_disease.txt": {
+      "checksum": "e76651efe01f6ad7e694667599f822b8"
+    },
+    "benchmark/data/TCGA-CHOL_design_sample_type.txt": {
+      "checksum": "64eb8fa98d6c6a3d9a9c4e163982acc4"
+    },
+    "benchmark/data/TCGA-CHOL_design_sex_at_birth.txt": {
+      "checksum": "9ae9509470636a42ff3cf5cdbb7c6a0b"
+    },
+    "benchmark/data/TCGA-CHOL_design_synchronous_malignancy.txt": {
+      "checksum": "7cac3ceca631ceec557c04c3e529cf8f"
+    },
+    "benchmark/data/TCGA-CHOL_design_tissue_type.txt": {
+      "checksum": "fe4fed0c3832f5d9505d08071f779ec4"
+    },
+    "benchmark/data/TCGA-CHOL_design_tumor_descriptor.txt": {
+      "checksum": "986e6c5b16f1cd89729371928f219065"
+    },
+    "benchmark/data/TCGA-CHOL_design_tumor_grade.txt": {
+      "checksum": "d96ff6cec7db4afc4070926a1eca227d"
+    },
+    "benchmark/data/TCGA-DLBC_counts.txt": {
+      "checksum": "8d44b94e858c4a3501bcd32f7b096a96"
+    },
+    "benchmark/data/TCGA-DLBC_design_ann_arbor_clinical_stage.txt": {
+      "checksum": "ae7754e6c2ec2cffb83938a7a2c17705"
+    },
+    "benchmark/data/TCGA-DLBC_design_classification_of_tumor.txt": {
+      "checksum": "91eed364d8e1992424ee6e874d74cea0"
+    },
+    "benchmark/data/TCGA-DLBC_design_ethnicity.txt": {
+      "checksum": "cdbf1d21afad60be6dd2c44fb6194122"
+    },
+    "benchmark/data/TCGA-DLBC_design_follow_ups_disease_response.txt": {
+      "checksum": "0e7e6e75290ea30f1284ce4520d8663d"
+    },
+    "benchmark/data/TCGA-DLBC_design_race.txt": {
+      "checksum": "b5324d9931874175c9a68b8b61f05276"
+    },
+    "benchmark/data/TCGA-DLBC_design_sex_at_birth.txt": {
+      "checksum": "c62b7d9e1f78643ef36b890e08d14dda"
+    },
+    "benchmark/data/TCGA-DLBC_design_specimen_type.txt": {
+      "checksum": "c47ae2030c72743ad074a12051ce7e4c"
+    },
+    "benchmark/data/TCGA-KICH_counts.txt": {
+      "checksum": "e739f451e6e4da05c711ce3a33c7797f"
+    },
+    "benchmark/data/TCGA-KICH_design_ajcc_pathologic_stage.txt": {
+      "checksum": "4d2c953982b78e6d6285812e300d0851"
+    },
+    "benchmark/data/TCGA-KICH_design_ajcc_pathologic_t.txt": {
+      "checksum": "337ee90c2507b07636434eb5a44a0658"
+    },
+    "benchmark/data/TCGA-KICH_design_classification_of_tumor.txt": {
+      "checksum": "20d4ac27a97b0924cff3f4492c60aafd"
+    },
+    "benchmark/data/TCGA-KICH_design_definition.txt": {
+      "checksum": "2a7d69fc94d80c7dc8a68ec7b6f7b787"
+    },
+    "benchmark/data/TCGA-KICH_design_ethnicity.txt": {
+      "checksum": "8693921392755991bea2bfe1c6f3e9ea"
+    },
+    "benchmark/data/TCGA-KICH_design_follow_ups_disease_response.txt": {
+      "checksum": "1ed33ebc3b82a2a56656bca6a31b6910"
+    },
+    "benchmark/data/TCGA-KICH_design_paper_Ethnicity.txt": {
+      "checksum": "533b91b56e7d3d476f962647087f0100"
+    },
+    "benchmark/data/TCGA-KICH_design_paper_Gender.txt": {
+      "checksum": "9d64606ad8827339afdd912313430c12"
+    },
+    "benchmark/data/TCGA-KICH_design_paper_Race.txt": {
+      "checksum": "854692e81ed11762b8742f5458bc6af8"
+    },
+    "benchmark/data/TCGA-KICH_design_paper_T.Stage.txt": {
+      "checksum": "fc40031fecb9b4b0d4c55a0493fe29ac"
+    },
+    "benchmark/data/TCGA-KICH_design_paper_Tumor.Stage.txt": {
+      "checksum": "3e943630e8b3d90f28404f754094f2b9"
+    },
+    "benchmark/data/TCGA-KICH_design_prior_malignancy.txt": {
+      "checksum": "910dd775acbc5b17e5ab298c1673a8c3"
+    },
+    "benchmark/data/TCGA-KICH_design_race.txt": {
+      "checksum": "1f7676ab2c0e6fbeae887de538cb6055"
+    },
+    "benchmark/data/TCGA-KICH_design_sample_type.txt": {
+      "checksum": "cb99261323c617658c2cbb52c60c3bcf"
+    },
+    "benchmark/data/TCGA-KICH_design_sex_at_birth.txt": {
+      "checksum": "73f70554657892b9e768bf350acfa456"
+    },
+    "benchmark/data/TCGA-KICH_design_tissue_type.txt": {
+      "checksum": "737d52dda90d0c766b8dfc0d7584c3db"
+    },
+    "benchmark/data/TCGA-KICH_design_tumor_descriptor.txt": {
+      "checksum": "df85255268205b5a2c7f088cc9438ca9"
+    },
+    "benchmark/data/TCGA-MESO_counts.txt": {
+      "checksum": "a78699118e3b025d9e4eaa843074fcab"
+    },
+    "benchmark/data/TCGA-MESO_design_ajcc_pathologic_stage.txt": {
+      "checksum": "e84651ad646e97c9dd0bd9f708616b34"
+    },
+    "benchmark/data/TCGA-MESO_design_ajcc_pathologic_t.txt": {
+      "checksum": "e2fa7bb70fc3ff0889c972e99469fc72"
+    },
+    "benchmark/data/TCGA-MESO_design_asbestos_exposure_type.txt": {
+      "checksum": "0634974bb680c5f2b0e1c5f6025875e8"
+    },
+    "benchmark/data/TCGA-MESO_design_classification_of_tumor.txt": {
+      "checksum": "83363589ed56af78c3a0eeb2384c8488"
+    },
+    "benchmark/data/TCGA-MESO_design_ethnicity.txt": {
+      "checksum": "24ac6e303bc63e6f93576993cadf2226"
+    },
+    "benchmark/data/TCGA-MESO_design_follow_ups_disease_response.txt": {
+      "checksum": "623481771f19f73c2dbbdebc87830d38"
+    },
+    "benchmark/data/TCGA-MESO_design_prior_malignancy.txt": {
+      "checksum": "b9281e5fd641c762440bc3cf692ec309"
+    },
+    "benchmark/data/TCGA-MESO_design_race.txt": {
+      "checksum": "59d124305fbb7d0bbbb2892441c3a267"
+    },
+    "benchmark/data/TCGA-MESO_design_residual_disease.txt": {
+      "checksum": "8ed7f984a6f7698e84467979c9f68097"
+    },
+    "benchmark/data/TCGA-MESO_design_sex_at_birth.txt": {
+      "checksum": "cc7d48edb7a1ec3ca3fda1f00f2de05a"
+    },
+    "benchmark/data/TCGA-MESO_design_synchronous_malignancy.txt": {
+      "checksum": "04298bfd17e7c4964068993b493ad43c"
+    },
+    "benchmark/data/TCGA-TGCT_counts.txt": {
+      "checksum": "05c9d422873bfbb9c361c5b0eddd2be3"
+    },
+    "benchmark/data/TCGA-TGCT_design_ajcc_clinical_stage.txt": {
+      "checksum": "391d14745f13dcd7cd5328bc26cb5afc"
+    },
+    "benchmark/data/TCGA-TGCT_design_ajcc_pathologic_stage.txt": {
+      "checksum": "999a378ca72a86f64467eb22ba70b8ee"
+    },
+    "benchmark/data/TCGA-TGCT_design_ajcc_pathologic_t.txt": {
+      "checksum": "a14913192b4cf0aa96647eb26aad7b0f"
+    },
+    "benchmark/data/TCGA-TGCT_design_classification_of_tumor.txt": {
+      "checksum": "43a47bc549e6ef7dadc86a3aa9f9967f"
+    },
+    "benchmark/data/TCGA-TGCT_design_ethnicity.txt": {
+      "checksum": "02f6cc022341e927ce708c624f382e14"
+    },
+    "benchmark/data/TCGA-TGCT_design_follow_ups_disease_response.txt": {
+      "checksum": "55c2ef6b3a010f3320f4bf32cd92e13f"
+    },
+    "benchmark/data/TCGA-TGCT_design_igcccg_stage.txt": {
+      "checksum": "9879969c41b511fd418f770c99c9cf80"
+    },
+    "benchmark/data/TCGA-TGCT_design_prior_malignancy.txt": {
+      "checksum": "61442058250dc0f0999ca075484adc1c"
+    },
+    "benchmark/data/TCGA-TGCT_design_race.txt": {
+      "checksum": "0b067e1e15ebebb0817c1edd145ecdd4"
+    },
+    "benchmark/data/TCGA-TGCT_design_synchronous_malignancy.txt": {
+      "checksum": "39a3599a28fa2c4f878f5d796b503214"
+    },
+    "benchmark/data/TCGA-THYM_counts.txt": {
+      "checksum": "715d9e777a44b043d77ca4b298702dff"
+    },
+    "benchmark/data/TCGA-THYM_design_classification_of_tumor.txt": {
+      "checksum": "856e34a9e7dfe441c09ced08bc83fecb"
+    },
+    "benchmark/data/TCGA-THYM_design_definition.txt": {
+      "checksum": "c8f7b1e4dcbe4af614767e742407402d"
+    },
+    "benchmark/data/TCGA-THYM_design_ethnicity.txt": {
+      "checksum": "d6c7e2dbc95a894538a5d7be1d4a68ca"
+    },
+    "benchmark/data/TCGA-THYM_design_follow_ups_disease_response.txt": {
+      "checksum": "a7a71f2890048a9801771427be94089a"
+    },
+    "benchmark/data/TCGA-THYM_design_masaoka_stage.txt": {
+      "checksum": "aaa98651ad4443055e48450d56956b56"
+    },
+    "benchmark/data/TCGA-THYM_design_prior_malignancy.txt": {
+      "checksum": "1945c8093e96e9957c9b92418d4035a7"
+    },
+    "benchmark/data/TCGA-THYM_design_race.txt": {
+      "checksum": "fe99438fa4b19d942c1f43c42bde6806"
+    },
+    "benchmark/data/TCGA-THYM_design_sample_type.txt": {
+      "checksum": "892140872ff1ebf21fc04e7373f23bcd"
+    },
+    "benchmark/data/TCGA-THYM_design_sex_at_birth.txt": {
+      "checksum": "03367f30fb36ccaac1b8d6b6896d1e48"
+    },
+    "benchmark/data/TCGA-THYM_design_specimen_type.txt": {
+      "checksum": "4b80dead3ae92d8b1d4e61497c28342f"
+    },
+    "benchmark/data/TCGA-THYM_design_synchronous_malignancy.txt": {
+      "checksum": "2d8e6bc0dc96a03565bcce0047c51865"
+    },
+    "benchmark/data/TCGA-THYM_design_tissue_type.txt": {
+      "checksum": "679d6166c1ecd048d1c2eb8c75ea53b9"
+    },
+    "benchmark/data/TCGA-THYM_design_tumor_descriptor.txt": {
+      "checksum": "cc722f43715f2e40e27e73b2d04aef54"
+    },
+    "benchmark/data/TCGA-UCS_counts.txt": {
+      "checksum": "f8aa9d17f3d96534f5438d7608e8b319"
+    },
+    "benchmark/data/TCGA-UCS_design_classification_of_tumor.txt": {
+      "checksum": "880f9bbe8a5f719cdd1de4445ef2d475"
+    },
+    "benchmark/data/TCGA-UCS_design_ethnicity.txt": {
+      "checksum": "9419c72b1ab9a2b6fab447bf7ee5e007"
+    },
+    "benchmark/data/TCGA-UCS_design_figo_stage.txt": {
+      "checksum": "c199423087e464c9b531c3de8d5ec99c"
+    },
+    "benchmark/data/TCGA-UCS_design_follow_ups_disease_response.txt": {
+      "checksum": "b02b31bc73a429967c9bd663ac5ea547"
+    },
+    "benchmark/data/TCGA-UCS_design_paper_clinical_stage.txt": {
+      "checksum": "a5582e2613ac60d9a4e8fb0f0ff4e85c"
+    },
+    "benchmark/data/TCGA-UCS_design_paper_clinical_stageI.txt": {
+      "checksum": "8be74cc92c77331d282d9d0016bbc5df"
+    },
+    "benchmark/data/TCGA-UCS_design_paper_Histologic.classification.txt": {
+      "checksum": "8ffe8121777e2b42bd2ea3124d1b1e0e"
+    },
+    "benchmark/data/TCGA-UCS_design_paper_histologic.subtype.txt": {
+      "checksum": "ea651451549036898910cc5670c467dc"
+    },
+    "benchmark/data/TCGA-UCS_design_prior_malignancy.txt": {
+      "checksum": "e4cb306954febc239789e1c264e8be35"
+    },
+    "benchmark/data/TCGA-UCS_design_race.txt": {
+      "checksum": "199ff0249f6a742497f965ae1eecfbaa"
+    },
+    "benchmark/data/TCGA-UCS_design_residual_disease.txt": {
+      "checksum": "eb49662e2c01ee12b09134da95c57202"
+    },
+    "benchmark/data/TCGA-UVM_counts.txt": {
+      "checksum": "3e1c8953d231937dcd3c39225a3548ae"
+    },
+    "benchmark/data/TCGA-UVM_design_ajcc_clinical_stage.txt": {
+      "checksum": "d2397f7f4e993c7cfe07d538d68e9020"
+    },
+    "benchmark/data/TCGA-UVM_design_ajcc_pathologic_stage.txt": {
+      "checksum": "68d600a529e9089cb573837633a8ff01"
+    },
+    "benchmark/data/TCGA-UVM_design_ajcc_pathologic_t.txt": {
+      "checksum": "411a305bce3df07e3ef95bee1aeda560"
+    },
+    "benchmark/data/TCGA-UVM_design_classification_of_tumor.txt": {
+      "checksum": "432bb4cd2815c13ee6b0db64cee239ea"
+    },
+    "benchmark/data/TCGA-UVM_design_ethnicity.txt": {
+      "checksum": "a51615007a3ac89b5174c061fc6d1a22"
+    },
+    "benchmark/data/TCGA-UVM_design_follow_ups_disease_response.txt": {
+      "checksum": "6839c9ddeedcb930b604b9d4d3e0002f"
+    },
+    "benchmark/data/TCGA-UVM_design_paper_Gender.txt": {
+      "checksum": "b78271af218a78d20780e172c42a4932"
+    },
+    "benchmark/data/TCGA-UVM_design_prior_malignancy.txt": {
+      "checksum": "4bc69e0063ff6f43dbd2636452433f73"
+    },
+    "benchmark/data/TCGA-UVM_design_race.txt": {
+      "checksum": "34759e8d086f9e5ebfbcf65e2795895a"
+    },
+    "benchmark/data/TCGA-UVM_design_sex_at_birth.txt": {
+      "checksum": "3384cd7983e96906e36a7d781662eb46"
+    },
     "CHANGES.md": {
       "checksum": "e87624d31cc2fb36d651e84596ae57cb"
     },
@@ -7539,11 +7988,17 @@
     "design_data_mrna_seq_read_counts.txt": {
       "checksum": "ea8827faa783500b0524e543ee6f6192"
     },
+    "df.rds": {
+      "checksum": "b48f140bc39963a1b2ab870139c1ae73"
+    },
     "global.R": {
-      "checksum": "711c8d3bb8d01582dc6b6234de4debe1"
+      "checksum": "71ee74bd685373294061186e3e879482"
     },
     "LICENSE": {
       "checksum": "1ebbd3e34237af26da5dc08a4e440464"
+    },
+    "MANIFEST.txt": {
+      "checksum": "2dbba1ca02d1a7b240a8c50f257b4af9"
     },
     "models/pippo.txt": {
       "checksum": "0c88028bf3aa6a6a143ed846f2be1ea4"
@@ -7556,6 +8011,9 @@
     },
     "README.md": {
       "checksum": "362532783268c6d00279cc1d47c12980"
+    },
+    "results.rds": {
+      "checksum": "226c2b11e1e19d04235116d944a916f5"
     },
     "scripts/benchmark.R": {
       "checksum": "e0c3bc721501953ae1bd226e076efbe5"

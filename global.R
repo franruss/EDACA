@@ -28,7 +28,7 @@ options(repos = BiocManager::repositories())   # lets Posit Connect resolve Bioc
 ## lets rsconnect / renv detect them as dependencies of the app.
 if (FALSE) {
   library(party)          # cforest, ctree
-  library(RRF)            # RRF
+  library(RRF); library(randomForest)   # RRF (caret needs both)
   library(kernlab)        # svmRadial
   library(earth); library(mda)   # bagFDA
   library(arm)            # bayesglm
