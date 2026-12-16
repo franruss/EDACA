@@ -495,10 +495,11 @@ shinyServer(function(input, output, session) {
       ann[[length(ann) + 1]] <- list(
         x = colnames(m)[j], y = rownames(m)[i],
         text = sprintf("%d (%.1f%%)", m[i, j], 100 * m[i, j] / total),
-        showarrow = FALSE, font = list(color = "white", size = 12))
+        showarrow = FALSE,
+        font = list(color = if (m[i, j] > max(m) / 2) "white" else "#2b3640", size = 12))
     }
     plot_ly(x = colnames(m), y = rownames(m), z = m, type = "heatmap",
-            colors = colorRamp(c("#D6EAF8", "#2E86C1")), hoverinfo = "x+y+z") %>%
+            colors = colorRamp(c("#e6eff1", "#2f6f7e")), hoverinfo = "x+y+z") %>%
       layout(title = "Confusion Matrix Heatmap",
              xaxis = list(title = "Predicted"), yaxis = list(title = "True"),
              annotations = ann)
@@ -516,7 +517,7 @@ shinyServer(function(input, output, session) {
   output$show_overall_results_plot <- renderPlotly({
     o <- overall_results()
     plot_ly(x = rownames(o), y = o$values, type = "bar",
-            marker = list(color = "blue", line = list(color = "blue", width = 2))) %>%
+            marker = list(color = "#2f6f7e")) %>%
       layout(title = "Global results on the test set", xaxis = list(title = ""), yaxis = list(title = ""))
   })
 
@@ -565,7 +566,7 @@ shinyServer(function(input, output, session) {
       safely(compare_methods(
         v, methods = input$methods2, gene_mode = g$mode, n_genes = num(input$vars_num2),
         gene_list = g$genes, gene_source = g$source,
-        cv_folds = num(input$cross_val2), cv_repeats = 1, tune_length = 1,
+        cv_folds = num(input$cross_val2), cv_repeats = 1, tune_length = num(input$tuneLength2),
         seed = num(input$seed2), positive = input$positive_class2,
         progress = function(i, n, m) {
           incProgress(1 / n, detail = sprintf("%s done (%d of %d)", m, i, n))
@@ -584,7 +585,7 @@ shinyServer(function(input, output, session) {
       "CV kappa SD" = round(r$cv_kappa_sd, 4),
       "CV accuracy" = round(r$cv_accuracy, 4),
       "time (s)" = r$time_s, "error" = r$error, check.names = FALSE)
-    datatable(tab, options = list(pageLength = 30, scrollX = TRUE))
+    datatable(tab, rownames = FALSE, options = list(pageLength = 30, scrollX = TRUE))
   })
 
   output$choose_method_ui <- renderUI({
@@ -602,11 +603,17 @@ shinyServer(function(input, output, session) {
 
   output$chosen_summary <- renderText({
     t <- chosen()
-    p <- comparison()$params
+    p <- t$params
+    genes_txt <- if (p$gene_mode == "variance") {
+      "genes with the highest variance in the training samples"
+    } else sprintf("genes from %s", p$gene_source %||% "a gene list")
+    note <- edaca_tuning_note(t$method, p$n_genes, ncol(t$prep$train), length(p$levels), p$tune_length)
     paste(c(
-      sprintf("Algorithm: %s (chosen after ranking by cross-validated kappa)", input$chosen_method),
-      sprintf("Predictors: %d genes with the highest variance in the training samples", p$n_genes),
-      sprintf("Cross-validation: %d folds, %d repeat(s); seed %d", p$cv_folds, p$cv_repeats, p$seed),
+      sprintf("Algorithm: %s (chosen after ranking by cross-validated kappa)", t$method),
+      sprintf("Predictors: %d %s", p$n_genes, genes_txt),
+      sprintf("Cross-validation: %d folds, %d repeat(s); tuning grid size %d; seed %d",
+              p$cv_folds, p$cv_repeats, p$tune_length, p$seed),
+      if (!is.null(note)) sprintf("Settings for %s: %s", t$method, note),
       describe_positive(p$positive, p$levels),
       sprintf("Test samples: %d", nrow(t$predictions)),
       if (isTRUE(t$n_missing > 0))
@@ -633,14 +640,12 @@ shinyServer(function(input, output, session) {
 
   output$download_model2 <- downloadHandler(
     filename = function() {
-      sprintf("EDACA_model_%s_%s_%dgenes_seed%d.rds", raw2()$name, input$chosen_method,
-              comparison()$params$n_genes, comparison()$params$seed)
+      sprintf("EDACA_model_%s_%s_%dgenes_seed%d.rds", raw2()$name, chosen()$method,
+              chosen()$params$n_genes, chosen()$params$seed)
     },
     content = function(file) {
-      cmp <- comparison()
-      fit <- cmp$fits[[input$chosen_method]]
-      params <- c(cmp$params, list(method = input$chosen_method))
-      save_edaca_model(package_edaca_model(fit, cmp$prep, params, cv_performance(fit), chosen(),
+      t <- chosen()
+      save_edaca_model(package_edaca_model(t$fit, t$prep, t$params, t$cv, t,
                                            data_name = raw2()$name,
                                            excluded_classes = input$exclude_classes2), file)
     }

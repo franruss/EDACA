@@ -97,38 +97,6 @@
         "Archs": "x64"
       }
     },
-    "BiocFileCache": {
-      "Source": "Bioconductor",
-      "Repository": "https://bioconductor.org/packages/3.22/bioc",
-      "description": {
-        "Package": "BiocFileCache",
-        "Title": "Manage Files Across Sessions",
-        "Version": "3.0.0",
-        "Authors@R": "c(person(\"Lori\", \"Shepherd\",\n      email = \"lori.shepherd@roswellpark.org\",\n      role = c(\"aut\", \"cre\")),\n    person(\"Martin\", \"Morgan\",\n      email = \"martin.morgan@roswellpark.org\",\n      role = \"aut\"))",
-        "Description": "This package creates a persistent on-disk cache of files\n        that the user can add, update, and retrieve. It is useful for\n        managing resources (such as custom Txdb objects) that are\n        costly or difficult to create, web resources, and data files\n        used across sessions.",
-        "Depends": "R (>= 3.4.0), dbplyr (>= 1.0.0)",
-        "Imports": "methods, stats, utils, dplyr, RSQLite, DBI, filelock, curl,\nhttr2",
-        "BugReports": "https://github.com/Bioconductor/BiocFileCache/issues",
-        "DevelopmentURL": "https://github.com/Bioconductor/BiocFileCache",
-        "License": "Artistic-2.0",
-        "Encoding": "UTF-8",
-        "RoxygenNote": "7.3.2",
-        "biocViews": "DataImport",
-        "VignetteBuilder": "knitr",
-        "Suggests": "testthat, knitr, BiocStyle, rmarkdown, rtracklayer",
-        "Config/pak/sysreqs": "libicu-dev libssl-dev",
-        "Repository": "https://bioc-release.r-universe.dev",
-        "Date/Publication": "2025-10-29 14:37:29 UTC",
-        "RemoteUrl": "https://github.com/bioc/BiocFileCache",
-        "RemoteRef": "RELEASE_3_22",
-        "RemoteSha": "81fd6e050ff6cae6ce7633e051bd86ee7c3f0e3c",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-11-11 13:26:55 UTC; root",
-        "Author": "Lori Shepherd [aut, cre],\n  Martin Morgan [aut]",
-        "Maintainer": "Lori Shepherd <lori.shepherd@roswellpark.org>",
-        "Built": "R 4.5.2; ; 2025-11-11 13:31:21 UTC; windows"
-      }
-    },
     "BiocGenerics": {
       "Source": "Bioconductor",
       "Repository": "https://bioconductor.org/packages/3.22/bioc",
@@ -757,96 +725,6 @@
         "RemoteSha": "1.2.2.2"
       }
     },
-    "R.methodsS3": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "R.methodsS3",
-        "Version": "1.8.2",
-        "Depends": "R (>= 2.13.0)",
-        "Imports": "utils",
-        "Suggests": "codetools",
-        "Title": "S3 Methods Simplified",
-        "Authors@R": "c(person(\"Henrik\", \"Bengtsson\", role=c(\"aut\", \"cre\", \"cph\"),\n                                          email = \"henrikb@braju.com\"))",
-        "Author": "Henrik Bengtsson [aut, cre, cph]",
-        "Maintainer": "Henrik Bengtsson <henrikb@braju.com>",
-        "Description": "Methods that simplify the setup of S3 generic functions and S3 methods.  Major effort has been made in making definition of methods as simple as possible with a minimum of maintenance for package developers.  For example, generic functions are created automatically, if missing, and naming conflict are automatically solved, if possible.  The method setMethodS3() is a good start for those who in the future may want to migrate to S4.  This is a cross-platform package implemented in pure R that generates standard S3 methods.",
-        "License": "LGPL (>= 2.1)",
-        "LazyLoad": "TRUE",
-        "URL": "https://github.com/HenrikBengtsson/R.methodsS3",
-        "BugReports": "https://github.com/HenrikBengtsson/R.methodsS3/issues",
-        "NeedsCompilation": "no",
-        "Packaged": "2022-06-13 18:23:35 UTC; hb",
-        "Repository": "CRAN",
-        "Date/Publication": "2022-06-13 22:00:14 UTC",
-        "Built": "R 4.5.2; ; 2025-11-01 00:31:23 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "R.methodsS3",
-        "RemoteRef": "R.methodsS3",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.8.2"
-      }
-    },
-    "R.oo": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "R.oo",
-        "Version": "1.27.1",
-        "Depends": "R (>= 2.13.0), R.methodsS3 (>= 1.8.2)",
-        "Imports": "methods, utils",
-        "Suggests": "tools",
-        "Title": "R Object-Oriented Programming with or without References",
-        "Authors@R": "c(person(\"Henrik\", \"Bengtsson\", role=c(\"aut\", \"cre\", \"cph\"),\n                                          email = \"henrikb@braju.com\"))",
-        "Author": "Henrik Bengtsson [aut, cre, cph]",
-        "Maintainer": "Henrik Bengtsson <henrikb@braju.com>",
-        "Description": "Methods and classes for object-oriented programming in R with or without references.  Large effort has been made on making definition of methods as simple as possible with a minimum of maintenance for package developers.  The package has been developed since 2001 and is now considered very stable.  This is a cross-platform package implemented in pure R that defines standard S3 classes without any tricks.",
-        "License": "LGPL (>= 2.1)",
-        "LazyLoad": "TRUE",
-        "URL": "https://henrikbengtsson.github.io/R.oo/,\nhttps://github.com/HenrikBengtsson/R.oo",
-        "BugReports": "https://github.com/HenrikBengtsson/R.oo/issues",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-05-02 20:29:15 UTC; henrik",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-05-02 21:00:05 UTC",
-        "Built": "R 4.5.2; ; 2025-11-01 01:45:51 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "R.oo",
-        "RemoteRef": "R.oo",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.27.1"
-      }
-    },
-    "R.utils": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "R.utils",
-        "Version": "2.13.0",
-        "Depends": "R (>= 2.14.0), R.oo",
-        "Imports": "methods, utils, tools, R.methodsS3",
-        "Suggests": "datasets, digest (>= 0.6.10)",
-        "Title": "Various Programming Utilities",
-        "Authors@R": "c(person(\"Henrik\", \"Bengtsson\", role=c(\"aut\", \"cre\", \"cph\"),\n                                          email = \"henrikb@braju.com\"))",
-        "Author": "Henrik Bengtsson [aut, cre, cph]",
-        "Maintainer": "Henrik Bengtsson <henrikb@braju.com>",
-        "Description": "Utility functions useful when programming and developing R packages.",
-        "License": "LGPL (>= 2.1)",
-        "LazyLoad": "TRUE",
-        "URL": "https://henrikbengtsson.github.io/R.utils/,\nhttps://github.com/HenrikBengtsson/R.utils",
-        "BugReports": "https://github.com/HenrikBengtsson/R.utils/issues",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-02-24 19:44:20 UTC; henrik",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-02-24 21:20:02 UTC",
-        "Built": "R 4.5.2; ; 2025-12-03 03:15:56 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "R.utils",
-        "RemoteRef": "R.utils",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "2.13.0"
-      }
-    },
     "R6": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -1449,75 +1327,6 @@
         "Built": "R 4.5.2; ; 2025-11-11 18:06:32 UTC; windows"
       }
     },
-    "TCGAbiolinks": {
-      "Source": "Bioconductor",
-      "Repository": "https://bioconductor.org/packages/3.22/bioc",
-      "description": {
-        "Package": "TCGAbiolinks",
-        "Type": "Package",
-        "Title": "TCGAbiolinks: An R/Bioconductor package for integrative analysis\nwith GDC data",
-        "Version": "2.38.0",
-        "Date": "2024-01-01",
-        "Author": "Antonio Colaprico, Tiago Chedraoui Silva, Catharina Olsen,\n        Luciano Garofano, Davide Garolini, Claudia Cava, Thais Sabedot,\n        Tathiane Malta, Stefano M. Pagnotta, Isabella Castiglioni,\n        Michele Ceccarelli, Gianluca Bontempi, Houtan Noushmehr",
-        "Maintainer": "Tiago Chedraoui Silva <tiagochst@gmail.com>, Antonio\nColaprico <axc1833@med.miami.edu>",
-        "Depends": "R (>= 4.1.0)",
-        "Imports": "downloader (>= 0.4), grDevices, biomaRt, dplyr, graphics,\ntibble, GenomicRanges, XML (>= 3.98.0), data.table, jsonlite\n(>= 1.0.0), plyr, knitr, methods, ggplot2, stringr (>= 1.0.0),\nIRanges, rvest (>= 0.3.0), stats, utils, S4Vectors, R.utils,\nSummarizedExperiment (>= 1.4.0), TCGAbiolinksGUI.data (>=\n1.15.1), readr, tools, tidyr, purrr, xml2, httr (>= 1.2.1)",
-        "Description": "The aim of TCGAbiolinks is : i) facilitate the GDC\n        open-access data retrieval, ii) prepare the data using the\n        appropriate pre-processing strategies, iii) provide the means\n        to carry out different standard analyses and iv) to easily\n        reproduce earlier research results. In more detail, the package\n        provides multiple methods for analysis (e.g., differential\n        expression analysis, identifying differentially methylated\n        regions) and methods for visualization (e.g., survival plots,\n        volcano plots, starburst plots) in order to easily develop\n        complete analysis pipelines.",
-        "License": "GPL (>= 3)",
-        "biocViews": "DNAMethylation, DifferentialMethylation, GeneRegulation,\nGeneExpression, MethylationArray, DifferentialExpression,\nPathways, Network, Sequencing, Survival, Software",
-        "Suggests": "jpeg, png, BiocStyle, rmarkdown, devtools, maftools,\nparmigene, c3net, minet, Biobase, affy, testthat, sesame,\nAnnotationHub, ExperimentHub, pathview, clusterProfiler,\nSeurat, ComplexHeatmap, circlize, ConsensusClusterPlus, igraph,\nlimma, edgeR, sva, EDASeq, survminer, genefilter, gridExtra,\nsurvival, doParallel, parallel, ggrepel (>= 0.6.3), scales,\ngrid, DT",
-        "VignetteBuilder": "knitr",
-        "LazyData": "true",
-        "URL": "https://github.com/BioinformaticsFMRP/TCGAbiolinks",
-        "BugReports": "https://github.com/BioinformaticsFMRP/TCGAbiolinks/issues",
-        "RoxygenNote": "7.3.3",
-        "Encoding": "UTF-8",
-        "Config/pak/sysreqs": "libicu-dev libpng-dev libxml2-dev libssl-dev\nlibx11-dev",
-        "Repository": "https://bioc-release.r-universe.dev",
-        "Date/Publication": "2025-10-29 14:27:16 UTC",
-        "RemoteUrl": "https://github.com/bioc/TCGAbiolinks",
-        "RemoteRef": "RELEASE_3_22",
-        "RemoteSha": "29c7106e0b15abb7c21dd72c70849185fed81177",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-11-11 18:12:20 UTC; root",
-        "Built": "R 4.5.2; ; 2025-11-11 18:21:13 UTC; windows"
-      }
-    },
-    "TCGAbiolinksGUI.data": {
-      "Source": "Bioconductor",
-      "Repository": "https://bioconductor.org/packages/3.22/data/experiment",
-      "description": {
-        "Package": "TCGAbiolinksGUI.data",
-        "Title": "Data for the TCGAbiolinksGUI package",
-        "Version": "1.30.0",
-        "Author": "Tiago Chedraoui Silva",
-        "Maintainer": "Tiago Chedraoui Silva <tiagochst@gmail.com>",
-        "Description": "\n    Supporting data for the TCGAbiolinksGUI package. ",
-        "License": "GPL-3",
-        "LazyData": "false",
-        "Depends": "R (>= 3.5.0)",
-        "Suggests": "BiocStyle, knitr, rmarkdown, readr, DT",
-        "biocViews": "AssayDomainData, TechnologyData, OrganismData",
-        "URL": "https://github.com/BioinformaticsFMRP/TCGAbiolinksGUI.data",
-        "BugReports": "https://github.com/BioinformaticsFMRP/TCGAbiolinksGUI.data/issues",
-        "VignetteBuilder": "knitr",
-        "RoxygenNote": "7.1.2",
-        "git_url": "https://git.bioconductor.org/packages/TCGAbiolinksGUI.data",
-        "git_branch": "RELEASE_3_22",
-        "git_last_commit": "985dc7c",
-        "git_last_commit_date": "2025-10-29",
-        "Repository": "Bioconductor 3.22",
-        "Date/Publication": "2025-11-04",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-11-04 16:45:54 UTC; biocbuild",
-        "Built": "R 4.5.2; ; 2026-01-08 14:51:11 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "TCGAbiolinksGUI.data",
-        "RemoteRef": "TCGAbiolinksGUI.data",
-        "RemoteRepos": "https://bioconductor.org/packages/3.22/data/experiment",
-        "RemoteSha": "1.30.0"
-      }
-    },
     "TH.data": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -1571,31 +1380,6 @@
         "Repository": "CRAN",
         "Date/Publication": "2026-01-11 06:11:50 UTC",
         "Built": "R 4.5.3; ; 2026-03-28 20:00:23 UTC; windows"
-      }
-    },
-    "XML": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "XML",
-        "Version": "3.99-0.23",
-        "Authors@R": "c(person(\"CRAN Team\", role = \"ctb\",\n                    email = \"CRAN@r-project.org\",\n                    comment = \"de facto maintainer in 2013-2026\"),\n             person(\"Duncan\", \"Temple Lang\", role = \"aut\",\n                    email = \"duncan@r-project.org\",\n                    comment = c(ORCID = \"0000-0003-0159-1546\")),\n             person(\"Tomas\", \"Kalibera\", role = \"ctb\"),\n             person(\"Ivan\", \"Krylov\", email = \"ikrylov@disroot.org\",\n                    role = \"cre\"))",
-        "Title": "Tools for Parsing and Generating XML Within R and S-Plus",
-        "Depends": "R (>= 4.0.0), methods, utils",
-        "Suggests": "bitops, RCurl",
-        "SystemRequirements": "libxml2 (>= 2.6.3)",
-        "Description": "Many approaches for both reading and\n        creating XML (and HTML) documents (including DTDs), both local\n        and accessible via HTTP or FTP.  Also offers access to an\n        'XPath' \"interpreter\".",
-        "BugReports": "https://codeberg.org/aitap/XML/issues",
-        "License": "BSD_3_clause + file LICENSE",
-        "Collate": "AAA.R DTD.R DTDClasses.R DTDRef.R SAXMethods.R XMLClasses.R\napplyDOM.R assignChild.R catalog.R createNode.R dynSupports.R\nerror.R flatTree.R nodeAccessors.R parseDTD.R schema.R\nsummary.R tangle.R toString.R tree.R version.R xmlErrorEnums.R\nxmlEventHandler.R xmlEventParse.R xmlHandler.R\nxmlInternalSource.R xmlOutputDOM.R xmlNodes.R xmlOutputBuffer.R\nxmlTree.R xmlTreeParse.R htmlParse.R hashTree.R zzz.R\nsupports.R parser.R libxmlFeatures.R xmlString.R saveXML.R\nnamespaces.R readHTMLTable.R reflection.R xmlToDataFrame.R\nbitList.R compare.R encoding.R fixNS.R xmlRoot.R serialize.R\nxmlMemoryMgmt.R keyValueDB.R solrDocs.R XMLRErrorInfo.R\nxincludes.R namespaceHandlers.R tangle1.R htmlLinks.R\nhtmlLists.R getDependencies.R getRelativeURL.R xmlIncludes.R\nsimplifyPath.R",
-        "NeedsCompilation": "yes",
-        "Packaged": "2026-03-19 18:59:15 UTC; aitap",
-        "Author": "CRAN Team [ctb] (de facto maintainer in 2013-2026),\n  Duncan Temple Lang [aut] (ORCID:\n    <https://orcid.org/0000-0003-0159-1546>),\n  Tomas Kalibera [ctb],\n  Ivan Krylov [cre]",
-        "Maintainer": "Ivan Krylov <ikrylov@disroot.org>",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-03-20 06:11:24 UTC",
-        "Built": "R 4.5.3; x86_64-w64-mingw32; 2026-03-22 00:51:44 UTC; windows",
-        "Archs": "x64"
       }
     },
     "XVector": {
@@ -1819,43 +1603,6 @@
         "Date/Publication": "2026-02-02 06:31:10 UTC",
         "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-02-06 00:51:45 UTC; windows",
         "Archs": "x64"
-      }
-    },
-    "biomaRt": {
-      "Source": "Bioconductor",
-      "Repository": "https://bioconductor.org/packages/3.22/bioc",
-      "description": {
-        "Package": "biomaRt",
-        "Title": "Interface to BioMart databases (i.e. Ensembl)",
-        "Version": "2.66.2",
-        "Authors@R": "c(\n    person(\"Steffen\", \"Durinck\", , \"biomartdev@gmail.com\", role = \"aut\"),\n    person(\"Wolfgang\", \"Huber\", role = \"aut\"),\n    person(\"Sean\", \"Davis\", , \"sdavis2@mail.nih.gov\", role = \"ctb\"),\n    person(\"Francois\", \"Pepin\", role = \"ctb\"),\n    person(\"Vince S\", \"Buffalo\", role = \"ctb\"),\n    person(\"Mike\", \"Smith\", , \"grimbough@gmail.com\", role = \"ctb\",\n           comment = c(ORCID = \"0000-0002-7800-3848\")),\n    person(\"Hugo\", \"Gruson\", , \"hugo.gruson@embl.de\", role = c(\"ctb\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-4094-1476\")),\n    person(\"German Network for Bioinformatics Infrastructure - de.NBI\", role = \"fnd\")\n  )",
-        "Description": "In recent years a wealth of biological data has become\n        available in public data repositories. Easy access to these\n        valuable data resources and firm integration with data analysis\n        is needed for comprehensive bioinformatics data analysis.\n        biomaRt provides an interface to a growing collection of\n        databases implementing the BioMart software suite\n        (<https://www.ensembl.org/info/data/biomart/index.html>). The\n        package enables retrieval of large amounts of data in a uniform\n        way without the need to know the underlying database schemas or\n        write complex SQL queries.  The most prominent examples of\n        BioMart databases are maintained by Ensembl, which provides\n        biomaRt users direct access to a diverse set of data and\n        enables a wide range of powerful online queries from gene\n        annotation to database mining.",
-        "License": "Artistic-2.0",
-        "URL": "https://github.com/Huber-group-EMBL/biomaRt,\nhttps://huber-group-embl.github.io/biomaRt/",
-        "BugReports": "https://github.com/Huber-group-EMBL/biomaRt/issues",
-        "Depends": "methods, R (>= 4.4.0)",
-        "Imports": "AnnotationDbi, BiocFileCache, curl, httr2, progress, stringr,\nutils, xml2",
-        "Suggests": "BiocStyle, httptest2, knitr, mockery, rmarkdown, testthat (>=\n3.0.0)",
-        "VignetteBuilder": "knitr",
-        "biocViews": "Annotation",
-        "Config/Needs/website": "xfun",
-        "Config/testthat/edition": "3",
-        "Encoding": "UTF-8",
-        "LazyLoad": "yes",
-        "NeedsCompilation": "no",
-        "Roxygen": "list(markdown = TRUE)",
-        "RoxygenNote": "7.3.3",
-        "Collate": "'biomaRt-package.R' 'biomaRtClasses.R' 'methods-Mart.R'\n'biomaRt.R' 'caching.R' 'ensembl.R' 'ensembl_wrappers.R'\n'ensembl_ssl_settings.R' 'utilityFunctions.R'\n'non-biomart-utils.R' 'exportFASTA.R' 'NP2009code.R'",
-        "Config/pak/sysreqs": "libicu-dev libpng-dev libxml2-dev libssl-dev\nzlib1g-dev",
-        "Repository": "https://bioc-release.r-universe.dev",
-        "Date/Publication": "2026-03-13 12:58:43 UTC",
-        "RemoteUrl": "https://github.com/bioc/biomaRt",
-        "RemoteRef": "RELEASE_3_22",
-        "RemoteSha": "d5e1d363cf857ca786d47bfcd171f6637f0a930a",
-        "Packaged": "2026-03-14 04:17:17 UTC; root",
-        "Author": "Steffen Durinck [aut],\n  Wolfgang Huber [aut],\n  Sean Davis [ctb],\n  Francois Pepin [ctb],\n  Vince S Buffalo [ctb],\n  Mike Smith [ctb] (ORCID: <https://orcid.org/0000-0002-7800-3848>),\n  Hugo Gruson [ctb, cre] (ORCID: <https://orcid.org/0000-0002-4094-1476>),\n  German Network for Bioinformatics Infrastructure - de.NBI [fnd]",
-        "Maintainer": "Hugo Gruson <hugo.gruson@embl.de>",
-        "Built": "R 4.5.3; ; 2026-03-14 04:18:47 UTC; windows"
       }
     },
     "bit": {
@@ -2291,40 +2038,6 @@
         "RemoteSha": "3.6.5"
       }
     },
-    "clipr": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Type": "Package",
-        "Package": "clipr",
-        "Title": "Read and Write from the System Clipboard",
-        "Version": "0.8.0",
-        "Authors@R": "c(\n    person(\"Matthew\", \"Lincoln\", , \"matthew.d.lincoln@gmail.com\", role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-4387-3384\")),\n    person(\"Louis\", \"Maddox\", role = \"ctb\"),\n    person(\"Steve\", \"Simpson\", role = \"ctb\"),\n    person(\"Jennifer\", \"Bryan\", role = \"ctb\")\n  )",
-        "Description": "Simple utility functions to read from and write to\n    the Windows, OS X, and X11 clipboards.",
-        "License": "GPL-3",
-        "URL": "https://github.com/mdlincoln/clipr,\nhttp://matthewlincoln.net/clipr/",
-        "BugReports": "https://github.com/mdlincoln/clipr/issues",
-        "Imports": "utils",
-        "Suggests": "covr, knitr, rmarkdown, rstudioapi (>= 0.5), testthat (>=\n2.0.0)",
-        "VignetteBuilder": "knitr",
-        "Encoding": "UTF-8",
-        "Language": "en-US",
-        "RoxygenNote": "7.1.2",
-        "SystemRequirements": "xclip (https://github.com/astrand/xclip) or xsel\n(http://www.vergenet.net/~conrad/software/xsel/) for accessing\nthe X11 clipboard, or wl-clipboard\n(https://github.com/bugaevc/wl-clipboard) for systems using\nWayland.",
-        "NeedsCompilation": "no",
-        "Packaged": "2022-02-19 02:20:21 UTC; mlincoln",
-        "Author": "Matthew Lincoln [aut, cre] (<https://orcid.org/0000-0002-4387-3384>),\n  Louis Maddox [ctb],\n  Steve Simpson [ctb],\n  Jennifer Bryan [ctb]",
-        "Maintainer": "Matthew Lincoln <matthew.d.lincoln@gmail.com>",
-        "Repository": "CRAN",
-        "Date/Publication": "2022-02-22 00:58:45 UTC",
-        "Built": "R 4.5.2; ; 2025-12-03 03:15:00 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "clipr",
-        "RemoteRef": "clipr",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "0.8.0"
-      }
-    },
     "clock": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -2662,39 +2375,6 @@
         "Archs": "x64"
       }
     },
-    "dbplyr": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Type": "Package",
-        "Package": "dbplyr",
-        "Title": "A 'dplyr' Back End for Databases",
-        "Version": "2.5.2",
-        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Maximilian\", \"Girlich\", role = \"aut\"),\n    person(\"Edgar\", \"Ruiz\", role = \"aut\"),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
-        "Description": "A 'dplyr' back end for databases that allows you to work with\n    remote database tables as if they are in-memory data frames.  Basic\n    features works with any database that has a 'DBI' back end; more\n    advanced features require 'SQL' translation to be provided by the\n    package author.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://dbplyr.tidyverse.org/, https://github.com/tidyverse/dbplyr",
-        "BugReports": "https://github.com/tidyverse/dbplyr/issues",
-        "Depends": "R (>= 3.6)",
-        "Imports": "blob (>= 1.2.0), cli (>= 3.6.1), DBI (>= 1.1.3), dplyr (>=\n1.1.2), glue (>= 1.6.2), lifecycle (>= 1.0.3), magrittr,\nmethods, pillar (>= 1.9.0), purrr (>= 1.0.1), R6 (>= 2.2.2),\nrlang (>= 1.1.1), tibble (>= 3.2.1), tidyr (>= 1.3.0),\ntidyselect (>= 1.2.1), utils, vctrs (>= 0.6.3), withr (>=\n2.5.0)",
-        "Suggests": "bit64, covr, knitr, Lahman, nycflights13, odbc (>= 1.4.2),\nRMariaDB (>= 1.2.2), rmarkdown, RPostgres (>= 1.4.5),\nRPostgreSQL, RSQLite (>= 2.3.8), testthat (>= 3.1.10)",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "TRUE",
-        "Encoding": "UTF-8",
-        "Language": "en-gb",
-        "RoxygenNote": "7.3.3",
-        "Collate": "'db-sql.R' 'utils-check.R' 'import-standalone-types-check.R'\n'import-standalone-obj-type.R' 'utils.R' 'sql.R' 'escape.R'\n'translate-sql-cut.R' 'translate-sql-quantile.R'\n'translate-sql-string.R' 'translate-sql-paste.R'\n'translate-sql-helpers.R' 'translate-sql-window.R'\n'translate-sql-conditional.R' 'backend-.R' 'backend-access.R'\n'backend-hana.R' 'backend-hive.R' 'backend-impala.R'\n'verb-copy-to.R' 'backend-mssql.R' 'backend-mysql.R'\n'backend-odbc.R' 'backend-oracle.R' 'backend-postgres.R'\n'backend-postgres-old.R' 'backend-redshift.R'\n'backend-snowflake.R' 'backend-spark-sql.R' 'backend-sqlite.R'\n'backend-teradata.R' 'build-sql.R' 'data-cache.R'\n'data-lahman.R' 'data-nycflights13.R' 'db-escape.R' 'db-io.R'\n'db.R' 'dbplyr.R' 'explain.R' 'ident.R'\n'import-standalone-s3-register.R' 'join-by-compat.R'\n'join-cols-compat.R' 'lazy-join-query.R' 'lazy-ops.R'\n'lazy-query.R' 'lazy-select-query.R' 'lazy-set-op-query.R'\n'memdb.R' 'optimise-utils.R' 'pillar.R' 'progress.R'\n'sql-build.R' 'query-join.R' 'query-select.R'\n'query-semi-join.R' 'query-set-op.R' 'query.R' 'reexport.R'\n'remote.R' 'rows.R' 'schema.R' 'simulate.R' 'sql-clause.R'\n'sql-expr.R' 'src-sql.R' 'src_dbi.R' 'table-name.R'\n'tbl-lazy.R' 'tbl-sql.R' 'test-frame.R' 'testthat.R'\n'tidyeval-across.R' 'tidyeval.R' 'translate-sql.R'\n'utils-format.R' 'verb-arrange.R' 'verb-compute.R'\n'verb-count.R' 'verb-distinct.R' 'verb-do-query.R' 'verb-do.R'\n'verb-expand.R' 'verb-fill.R' 'verb-filter.R' 'verb-group_by.R'\n'verb-head.R' 'verb-joins.R' 'verb-mutate.R'\n'verb-pivot-longer.R' 'verb-pivot-wider.R' 'verb-pull.R'\n'verb-select.R' 'verb-set-ops.R' 'verb-slice.R'\n'verb-summarise.R' 'verb-uncount.R' 'verb-window.R' 'zzz.R'",
-        "NeedsCompilation": "no",
-        "Packaged": "2026-02-12 23:48:38 UTC; hadleywickham",
-        "Author": "Hadley Wickham [aut, cre],\n  Maximilian Girlich [aut],\n  Edgar Ruiz [aut],\n  Posit Software, PBC [cph, fnd]",
-        "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-02-13 07:01:08 UTC",
-        "Built": "R 4.5.3; ; 2026-03-28 21:24:32 UTC; windows"
-      }
-    },
     "desc": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -2842,35 +2522,6 @@
         "RemoteRef": "doParallel",
         "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha.Version": "1.0.17"
-      }
-    },
-    "downloader": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "downloader",
-        "Maintainer": "Winston Chang <winston@stdout.org>",
-        "Authors@R": "person(given = \"Winston\",\n    family = \"Chang\",\n    role = c(\"aut\", \"cre\"),\n    email = \"winston@stdout.org\")",
-        "Version": "0.4.1",
-        "License": "GPL-2",
-        "Title": "Download Files over HTTP and HTTPS",
-        "Description": "Provides a wrapper for the download.file function,\n    making it possible to download files over HTTPS on Windows, Mac OS X, and\n    other Unix-like platforms. The 'RCurl' package provides this functionality\n    (and much more) but can be difficult to install because it must be compiled\n    with external dependencies. This package has no external dependencies, so\n    it is much easier to install.",
-        "URL": "https://github.com/wch/downloader",
-        "Imports": "utils, digest",
-        "Suggests": "testthat",
-        "BugReports": "https://github.com/wch/downloader/issues",
-        "RoxygenNote": "7.3.2",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-03-26 21:10:40 UTC; winston",
-        "Author": "Winston Chang [aut, cre]",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-03-26 21:40:01 UTC",
-        "Built": "R 4.5.2; ; 2025-12-30 01:29:38 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "downloader",
-        "RemoteRef": "downloader",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "0.4.1"
       }
     },
     "dplyr": {
@@ -3142,39 +2793,6 @@
         "RemoteRef": "fastmap",
         "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "1.2.0"
-      }
-    },
-    "filelock": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "filelock",
-        "Title": "Portable File Locking",
-        "Version": "1.0.3",
-        "Authors@R": "c(\n    person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
-        "Description": "Place an exclusive or shared lock on a file. It uses\n    'LockFile' on Windows and 'fcntl' locks on Unix-like systems.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://r-lib.github.io/filelock/,\nhttps://github.com/r-lib/filelock",
-        "BugReports": "https://github.com/r-lib/filelock/issues",
-        "Depends": "R (>= 3.4)",
-        "Suggests": "callr (>= 2.0.0), covr, testthat (>= 3.0.0)",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Encoding": "UTF-8",
-        "RoxygenNote": "7.2.3",
-        "NeedsCompilation": "yes",
-        "Packaged": "2023-12-11 01:12:05 UTC; gaborcsardi",
-        "Author": "Gábor Csárdi [aut, cre],\n  Posit Software, PBC [cph, fnd]",
-        "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
-        "Repository": "CRAN",
-        "Date/Publication": "2023-12-11 04:40:02 UTC",
-        "Built": "R 4.5.2; x86_64-w64-mingw32; 2025-12-03 03:18:30 UTC; windows",
-        "Archs": "x64",
-        "RemoteType": "standard",
-        "RemotePkgRef": "filelock",
-        "RemoteRef": "filelock",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.0.3"
       }
     },
     "fontawesome": {
@@ -3761,39 +3379,6 @@
         "Built": "R 4.5.3; ; 2026-03-28 19:36:41 UTC; windows"
       }
     },
-    "hms": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "hms",
-        "Title": "Pretty Time of Day",
-        "Date": "2025-10-11",
-        "Version": "1.1.4",
-        "Authors@R": "c(\n    person(\"Kirill\", \"Müller\", , \"kirill@cynkra.com\", role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-1416-3412\")),\n    person(\"R Consortium\", role = \"fnd\"),\n    person(\"Posit Software, PBC\", role = \"fnd\",\n           comment = c(ROR = \"03wc8by49\"))\n  )",
-        "Description": "Implements an S3 class for storing and formatting time-of-day\n    values, based on the 'difftime' class.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://hms.tidyverse.org/, https://github.com/tidyverse/hms",
-        "BugReports": "https://github.com/tidyverse/hms/issues",
-        "Imports": "cli, lifecycle, methods, pkgconfig, rlang (>= 1.0.2), vctrs\n(>= 0.3.8)",
-        "Suggests": "crayon, lubridate, pillar (>= 1.1.0), testthat (>= 3.0.0)",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Encoding": "UTF-8",
-        "RoxygenNote": "7.3.3.9000",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-10-16 19:10:16 UTC; kirill",
-        "Author": "Kirill Müller [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-1416-3412>),\n  R Consortium [fnd],\n  Posit Software, PBC [fnd] (ROR: <https://ror.org/03wc8by49>)",
-        "Maintainer": "Kirill Müller <kirill@cynkra.com>",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-10-17 05:10:11 UTC",
-        "Built": "R 4.5.2; ; 2025-12-03 04:28:32 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "hms",
-        "RemoteRef": "hms",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.1.4"
-      }
-    },
     "htmltools": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -3924,42 +3509,6 @@
         "Repository": "CRAN",
         "Date/Publication": "2026-02-13 16:20:15 UTC",
         "Built": "R 4.5.3; ; 2026-03-28 20:11:55 UTC; windows"
-      }
-    },
-    "httr2": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "httr2",
-        "Title": "Perform HTTP Requests and Process the Responses",
-        "Version": "1.2.2",
-        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")),\n    person(\"Maximilian\", \"Girlich\", role = \"ctb\")\n  )",
-        "Description": "Tools for creating and modifying HTTP requests, then\n    performing them and processing the results. 'httr2' is a modern\n    re-imagining of 'httr' that uses a pipe-based interface and solves\n    more of the problems that API wrapping packages face.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://httr2.r-lib.org, https://github.com/r-lib/httr2",
-        "BugReports": "https://github.com/r-lib/httr2/issues",
-        "Depends": "R (>= 4.1)",
-        "Imports": "cli (>= 3.0.0), curl (>= 6.4.0), glue, lifecycle, magrittr,\nopenssl, R6, rappdirs, rlang (>= 1.1.0), vctrs (>= 0.6.3),\nwithr",
-        "Suggests": "askpass, bench, clipr, covr, docopt, httpuv, jose, jsonlite,\nknitr, later (>= 1.4.0), nanonext, otel (>= 0.2.0), otelsdk (>=\n0.2.0), paws.common (>= 0.8.0), promises, rmarkdown, testthat\n(>= 3.1.8), tibble, webfakes (>= 1.4.0), xml2",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "true",
-        "Config/testthat/start-first": "resp-stream, req-perform",
-        "Encoding": "UTF-8",
-        "RoxygenNote": "7.3.3",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-12-05 17:46:06 UTC; hadleywickham",
-        "Author": "Hadley Wickham [aut, cre],\n  Posit Software, PBC [cph, fnd],\n  Maximilian Girlich [ctb]",
-        "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-12-08 09:50:02 UTC",
-        "Built": "R 4.5.2; ; 2025-12-13 00:52:21 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "httr2",
-        "RemoteRef": "httr2",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.2.2"
       }
     },
     "igraph": {
@@ -5649,36 +5198,6 @@
         "Built": "R 4.5.2; ; 2025-12-03 03:14:45 UTC; windows"
       }
     },
-    "prettyunits": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "prettyunits",
-        "Title": "Pretty, Human Readable Formatting of Quantities",
-        "Version": "1.2.0",
-        "Authors@R": "c(\n  person(\"Gabor\", \"Csardi\", email=\"csardi.gabor@gmail.com\", role=c(\"aut\", \"cre\")),\n  person(\"Bill\", \"Denney\", email=\"wdenney@humanpredictions.com\", role=c(\"ctb\"), comment=c(ORCID=\"0000-0002-5759-428X\")),\n  person(\"Christophe\", \"Regouby\", email=\"christophe.regouby@free.fr\", role=c(\"ctb\"))\n  )",
-        "Description": "Pretty, human readable formatting of quantities.\n    Time intervals: '1337000' -> '15d 11h 23m 20s'.\n    Vague time intervals: '2674000' -> 'about a month ago'.\n    Bytes: '1337' -> '1.34 kB'.\n    Rounding: '99' with 3 significant digits -> '99.0'\n    p-values: '0.00001' -> '<0.0001'.\n    Colors: '#FF0000' -> 'red'.\n    Quantities: '1239437' -> '1.24 M'.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://github.com/r-lib/prettyunits",
-        "BugReports": "https://github.com/r-lib/prettyunits/issues",
-        "Depends": "R(>= 2.10)",
-        "Suggests": "codetools, covr, testthat",
-        "RoxygenNote": "7.2.3",
-        "Encoding": "UTF-8",
-        "NeedsCompilation": "no",
-        "Packaged": "2023-09-24 10:53:19 UTC; gaborcsardi",
-        "Author": "Gabor Csardi [aut, cre],\n  Bill Denney [ctb] (<https://orcid.org/0000-0002-5759-428X>),\n  Christophe Regouby [ctb]",
-        "Maintainer": "Gabor Csardi <csardi.gabor@gmail.com>",
-        "Repository": "CRAN",
-        "Date/Publication": "2023-09-24 21:10:02 UTC",
-        "Built": "R 4.5.2; ; 2025-12-03 03:14:47 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "prettyunits",
-        "RemoteRef": "prettyunits",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.2.0"
-      }
-    },
     "processx": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -5733,39 +5252,6 @@
         "Date/Publication": "2026-03-11 17:30:02 UTC",
         "Built": "R 4.5.3; x86_64-w64-mingw32; 2026-03-28 20:30:03 UTC; windows",
         "Archs": "x64"
-      }
-    },
-    "progress": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "progress",
-        "Title": "Terminal Progress Bars",
-        "Version": "1.2.3",
-        "Authors@R": "c(\n    person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Rich\", \"FitzJohn\", role = \"aut\"),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
-        "Description": "Configurable Progress bars, they may include percentage,\n    elapsed time, and/or the estimated completion time. They work in\n    terminals, in 'Emacs' 'ESS', 'RStudio', 'Windows' 'Rgui' and the\n    'macOS' 'R.app'. The package also provides a 'C++' 'API', that works\n    with or without 'Rcpp'.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://github.com/r-lib/progress#readme,\nhttp://r-lib.github.io/progress/",
-        "BugReports": "https://github.com/r-lib/progress/issues",
-        "Depends": "R (>= 3.6)",
-        "Imports": "crayon, hms, prettyunits, R6",
-        "Suggests": "Rcpp, testthat (>= 3.0.0), withr",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Encoding": "UTF-8",
-        "RoxygenNote": "7.2.3",
-        "NeedsCompilation": "no",
-        "Packaged": "2023-12-05 09:33:10 UTC; gaborcsardi",
-        "Author": "Gábor Csárdi [aut, cre],\n  Rich FitzJohn [aut],\n  Posit Software, PBC [cph, fnd]",
-        "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
-        "Repository": "CRAN",
-        "Date/Publication": "2023-12-06 10:30:02 UTC",
-        "Built": "R 4.5.2; ; 2025-12-03 04:51:23 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "progress",
-        "RemoteRef": "progress",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.2.3"
       }
     },
     "progressr": {
@@ -6011,40 +5497,6 @@
         "Archs": "x64"
       }
     },
-    "readr": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "readr",
-        "Title": "Read Rectangular Text Data",
-        "Version": "2.2.0",
-        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\"),\n    person(\"Jim\", \"Hester\", role = \"aut\"),\n    person(\"Romain\", \"Francois\", role = \"ctb\"),\n    person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-6983-2759\")),\n    person(\"Shelby\", \"Bearrows\", role = \"ctb\"),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"),\n           comment = c(ROR = \"03wc8by49\")),\n    person(\"https://github.com/mandreyel/\", role = \"cph\",\n           comment = \"mio library\"),\n    person(\"Jukka\", \"Jylänki\", role = c(\"ctb\", \"cph\"),\n           comment = \"grisu3 implementation\"),\n    person(\"Mikkel\", \"Jørgensen\", role = c(\"ctb\", \"cph\"),\n           comment = \"grisu3 implementation\")\n  )",
-        "Description": "The goal of 'readr' is to provide a fast and friendly way to\n    read rectangular data (like 'csv', 'tsv', and 'fwf').  It is designed\n    to flexibly parse many types of data found in the wild, while still\n    cleanly failing when data unexpectedly changes.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://readr.tidyverse.org, https://github.com/tidyverse/readr",
-        "BugReports": "https://github.com/tidyverse/readr/issues",
-        "Depends": "R (>= 4.1)",
-        "Imports": "cli, clipr, crayon, glue, hms (>= 0.4.1), lifecycle, methods,\nR6, rlang, tibble, utils, vroom (>= 1.7.0), withr",
-        "Suggests": "covr, curl, datasets, knitr, rmarkdown, spelling, stringi,\ntestthat (>= 3.2.0), tzdb (>= 0.1.1), waldo, xml2",
-        "LinkingTo": "cpp11, tzdb (>= 0.1.1)",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "tidyverse, tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "false",
-        "Config/usethis/last-upkeep": "2025-11-14",
-        "Encoding": "UTF-8",
-        "Language": "en-US",
-        "RoxygenNote": "7.3.3",
-        "NeedsCompilation": "yes",
-        "Packaged": "2026-02-19 07:07:31 UTC; jenny",
-        "Author": "Hadley Wickham [aut],\n  Jim Hester [aut],\n  Romain Francois [ctb],\n  Jennifer Bryan [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-6983-2759>),\n  Shelby Bearrows [ctb],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>),\n  https://github.com/mandreyel/ [cph] (mio library),\n  Jukka Jylänki [ctb, cph] (grisu3 implementation),\n  Mikkel Jørgensen [ctb, cph] (grisu3 implementation)",
-        "Maintainer": "Jennifer Bryan <jenny@posit.co>",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-02-19 18:10:02 UTC",
-        "Built": "R 4.5.3; x86_64-w64-mingw32; 2026-03-28 21:01:52 UTC; windows",
-        "Archs": "x64"
-      }
-    },
     "recipes": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -6274,67 +5726,6 @@
         "RemoteSha": "2.1.1"
       }
     },
-    "rstudioapi": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "rstudioapi",
-        "Title": "Safely Access the RStudio API",
-        "Description": "Access the RStudio API (if available) and provide informative error\n    messages when it's not.",
-        "Version": "0.18.0",
-        "Authors@R": "c(\n    person(\"Kevin\", \"Ushey\", role = c(\"aut\", \"cre\"), email = \"kevin@rstudio.com\"),\n    person(\"JJ\", \"Allaire\", role = c(\"aut\"), email = \"jj@posit.co\"),\n    person(\"Hadley\", \"Wickham\", role = c(\"aut\"), email = \"hadley@posit.co\"),\n    person(\"Gary\", \"Ritchie\", role = c(\"aut\"), email = \"gary@posit.co\"),\n    person(family = \"RStudio\", role = \"cph\")\n    )",
-        "Maintainer": "Kevin Ushey <kevin@rstudio.com>",
-        "License": "MIT + file LICENSE",
-        "URL": "https://rstudio.github.io/rstudioapi/,\nhttps://github.com/rstudio/rstudioapi",
-        "BugReports": "https://github.com/rstudio/rstudioapi/issues",
-        "RoxygenNote": "7.3.3",
-        "Suggests": "testthat, knitr, rmarkdown, clipr, covr, curl, jsonlite,\nwithr",
-        "VignetteBuilder": "knitr",
-        "Encoding": "UTF-8",
-        "NeedsCompilation": "no",
-        "Packaged": "2026-01-15 18:05:24 UTC; kevin",
-        "Author": "Kevin Ushey [aut, cre],\n  JJ Allaire [aut],\n  Hadley Wickham [aut],\n  Gary Ritchie [aut],\n  RStudio [cph]",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-01-16 09:10:02 UTC",
-        "Built": "R 4.5.3; ; 2026-03-28 18:48:37 UTC; windows"
-      }
-    },
-    "rvest": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "rvest",
-        "Title": "Easily Harvest (Scrape) Web Pages",
-        "Version": "1.0.5",
-        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"),\n           comment = c(ROR = \"03wc8by49\"))\n  )",
-        "Description": "Wrappers around the 'xml2' and 'httr' packages to make it\n    easy to download, then manipulate, HTML and XML.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://rvest.tidyverse.org/, https://github.com/tidyverse/rvest",
-        "BugReports": "https://github.com/tidyverse/rvest/issues",
-        "Depends": "R (>= 4.1)",
-        "Imports": "cli, glue, httr (>= 0.5), lifecycle (>= 1.0.3), magrittr,\nrlang (>= 1.1.0), selectr, tibble, xml2 (>= 1.4.0)",
-        "Suggests": "chromote, covr, knitr, purrr, R6, readr, repurrrsive,\nrmarkdown, spelling, stringi (>= 0.3.1), testthat (>= 3.0.2),\ntidyr, webfakes",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "true",
-        "Encoding": "UTF-8",
-        "Language": "en-US",
-        "RoxygenNote": "7.3.2",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-08-29 12:57:41 UTC; hadleywickham",
-        "Author": "Hadley Wickham [aut, cre],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
-        "Maintainer": "Hadley Wickham <hadley@posit.co>",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-08-29 14:00:02 UTC",
-        "Built": "R 4.5.2; ; 2025-12-03 05:07:56 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "rvest",
-        "RemoteRef": "rvest",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "1.0.5"
-      }
-    },
     "sSeq": {
       "Source": "Bioconductor",
       "Repository": "https://bioconductor.org/packages/3.22/bioc",
@@ -6459,36 +5850,6 @@
         "RemoteRef": "scales",
         "RemoteRepos": "https://cran.rstudio.com",
         "RemoteSha": "1.4.0"
-      }
-    },
-    "selectr": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "selectr",
-        "Type": "Package",
-        "Title": "Translate CSS Selectors to XPath Expressions",
-        "Version": "0.5-1",
-        "Authors@R": "c(person(\"Simon\", \"Potter\",\n                    role = c(\"aut\", \"trl\", \"cre\"),\n                    email = \"simon@sjp.co.nz\"),\n             person(\"Simon\", \"Sapin\", role = \"aut\"),\n             person(\"Ian\", \"Bicking\", role = \"aut\"))",
-        "License": "BSD_3_clause + file LICENCE",
-        "Depends": "R (>= 3.0)",
-        "Imports": "methods, stringr, R6",
-        "Suggests": "testthat, XML, xml2",
-        "URL": "https://sjp.co.nz/projects/selectr/",
-        "BugReports": "https://github.com/sjp/selectr/issues",
-        "Description": "Translates a CSS selector into an equivalent XPath\n  expression. This allows us to use CSS selectors when working with\n  the XML package as it can only evaluate XPath expressions. Also\n  provided are convenience functions useful for using CSS selectors on\n  XML nodes. This package is a port of the Python package 'cssselect'\n  (<https://cssselect.readthedocs.io/>).",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-12-17 07:03:48 UTC; codespace",
-        "Author": "Simon Potter [aut, trl, cre],\n  Simon Sapin [aut],\n  Ian Bicking [aut]",
-        "Maintainer": "Simon Potter <simon@sjp.co.nz>",
-        "Repository": "CRAN",
-        "Date/Publication": "2025-12-17 09:00:02 UTC",
-        "Built": "R 4.5.2; ; 2025-12-17 14:34:52 UTC; windows",
-        "RemoteType": "standard",
-        "RemotePkgRef": "selectr",
-        "RemoteRef": "selectr",
-        "RemoteRepos": "https://cran.rstudio.com",
-        "RemoteSha": "0.5-1"
       }
     },
     "shape": {
@@ -7307,42 +6668,6 @@
         "Built": "R 4.5.3; ; 2026-03-28 18:48:20 UTC; windows"
       }
     },
-    "vroom": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "vroom",
-        "Title": "Read and Write Rectangular Text Data Quickly",
-        "Version": "1.7.1",
-        "Authors@R": "c(\n    person(\"Jim\", \"Hester\", role = \"aut\",\n           comment = c(ORCID = \"0000-0002-2739-7082\")),\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = \"aut\",\n           comment = c(ORCID = \"0000-0003-4757-117X\")),\n    person(\"Jennifer\", \"Bryan\", , \"jenny@posit.co\", role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-6983-2759\")),\n    person(\"Shelby\", \"Bearrows\", role = \"ctb\"),\n    person(\"https://github.com/mandreyel/\", role = \"cph\",\n           comment = \"mio library\"),\n    person(\"Jukka\", \"Jylänki\", role = \"cph\",\n           comment = \"grisu3 implementation\"),\n    person(\"Mikkel\", \"Jørgensen\", role = \"cph\",\n           comment = \"grisu3 implementation\"),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\"))\n  )",
-        "Description": "The goal of 'vroom' is to read and write data (like 'csv',\n    'tsv' and 'fwf') quickly. When reading it uses a quick initial\n    indexing step, then reads the values lazily , so only the data you\n    actually use needs to be read.  The writer formats the data in\n    parallel and writes to disk asynchronously from formatting.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://vroom.tidyverse.org, https://github.com/tidyverse/vroom",
-        "BugReports": "https://github.com/tidyverse/vroom/issues",
-        "Depends": "R (>= 4.1)",
-        "Imports": "bit64, cli (>= 3.2.0), crayon, glue, hms, lifecycle (>=\n1.0.3), methods, rlang (>= 1.1.0), stats, tibble (>= 2.0.0),\ntidyselect, tzdb (>= 0.1.1), vctrs (>= 0.2.0), withr",
-        "Suggests": "archive, bench (>= 1.1.0), covr, curl, dplyr, forcats, fs,\nggplot2, knitr, patchwork, prettyunits, purrr, rmarkdown,\nrstudioapi, scales, spelling, testthat (>= 2.1.0), tidyr,\nutils, waldo, xml2",
-        "LinkingTo": "cpp11 (>= 0.2.0), progress (>= 1.2.3), tzdb (>= 0.1.1)",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "nycflights13, tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "false",
-        "Config/usethis/last-upkeep": "2025-11-25",
-        "Copyright": "file COPYRIGHTS",
-        "Encoding": "UTF-8",
-        "Language": "en-US",
-        "RoxygenNote": "7.3.3",
-        "Config/build/compilation-database": "true",
-        "NeedsCompilation": "yes",
-        "Packaged": "2026-03-30 20:25:37 UTC; jenny",
-        "Author": "Jim Hester [aut] (ORCID: <https://orcid.org/0000-0002-2739-7082>),\n  Hadley Wickham [aut] (ORCID: <https://orcid.org/0000-0003-4757-117X>),\n  Jennifer Bryan [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-6983-2759>),\n  Shelby Bearrows [ctb],\n  https://github.com/mandreyel/ [cph] (mio library),\n  Jukka Jylänki [cph] (grisu3 implementation),\n  Mikkel Jørgensen [cph] (grisu3 implementation),\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
-        "Maintainer": "Jennifer Bryan <jenny@posit.co>",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-03-31 05:10:02 UTC",
-        "Built": "R 4.5.2; x86_64-w64-mingw32; 2026-04-08 15:57:56 UTC; windows",
-        "Archs": "x64"
-      }
-    },
     "waldo": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -7432,38 +6757,6 @@
         "Repository": "CRAN",
         "Date/Publication": "2026-03-20 16:50:02 UTC",
         "Built": "R 4.5.3; x86_64-w64-mingw32; 2026-03-28 18:48:33 UTC; windows",
-        "Archs": "x64"
-      }
-    },
-    "xml2": {
-      "Source": "CRAN",
-      "Repository": "https://cran.rstudio.com",
-      "description": {
-        "Package": "xml2",
-        "Title": "Parse XML",
-        "Version": "1.5.2",
-        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", role = \"aut\"),\n    person(\"Jim\", \"Hester\", role = \"aut\"),\n    person(\"Jeroen\", \"Ooms\", email = \"jeroenooms@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")),\n    person(\"R Foundation\", role = \"ctb\",\n           comment = \"Copy of R-project homepage cached as example\")\n  )",
-        "Description": "Bindings to 'libxml2' for working with XML data using a simple, \n    consistent interface based on 'XPath' expressions. Also supports XML schema\n    validation; for 'XSLT' transformations see the 'xslt' package.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://xml2.r-lib.org, https://r-lib.r-universe.dev/xml2",
-        "BugReports": "https://github.com/r-lib/xml2/issues",
-        "Depends": "R (>= 3.6.0)",
-        "Imports": "cli, methods, rlang (>= 1.1.0)",
-        "Suggests": "covr, curl, httr, knitr, mockery, rmarkdown, testthat (>=\n3.2.0), xslt",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Encoding": "UTF-8",
-        "RoxygenNote": "7.3.3",
-        "SystemRequirements": "libxml2: libxml2-dev (deb), libxml2-devel (rpm)",
-        "Collate": "'S4.R' 'as_list.R' 'xml_parse.R' 'as_xml_document.R'\n'classes.R' 'format.R' 'import-standalone-obj-type.R'\n'import-standalone-purrr.R' 'import-standalone-types-check.R'\n'init.R' 'nodeset_apply.R' 'paths.R' 'utils.R' 'xml2-package.R'\n'xml_attr.R' 'xml_children.R' 'xml_document.R' 'xml_find.R'\n'xml_missing.R' 'xml_modify.R' 'xml_name.R' 'xml_namespaces.R'\n'xml_node.R' 'xml_nodeset.R' 'xml_path.R' 'xml_schema.R'\n'xml_serialize.R' 'xml_structure.R' 'xml_text.R' 'xml_type.R'\n'xml_url.R' 'xml_write.R' 'zzz.R'",
-        "Config/testthat/edition": "3",
-        "NeedsCompilation": "yes",
-        "Packaged": "2026-01-17 13:03:05 UTC; jeroen",
-        "Author": "Hadley Wickham [aut],\n  Jim Hester [aut],\n  Jeroen Ooms [aut, cre],\n  Posit Software, PBC [cph, fnd],\n  R Foundation [ctb] (Copy of R-project homepage cached as example)",
-        "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
-        "Repository": "CRAN",
-        "Date/Publication": "2026-01-17 16:10:02 UTC",
-        "Built": "R 4.5.3; x86_64-w64-mingw32; 2026-03-28 19:36:52 UTC; windows",
         "Archs": "x64"
       }
     },
@@ -7559,17 +6852,11 @@
     "data_mrna_seq_read_counts.txt.gz": {
       "checksum": "193a3820c85a6415bb728dcad922aedc"
     },
-    "definitions.R": {
-      "checksum": "8b17eddbb0e2cabadf8978ee4dce9069"
-    },
     "DESCRIPTION": {
       "checksum": "9082cd5c13c5648fbbed9158674461ed"
     },
     "design_data_mrna_seq_read_counts.txt": {
       "checksum": "ea8827faa783500b0524e543ee6f6192"
-    },
-    "df.rds": {
-      "checksum": "b48f140bc39963a1b2ab870139c1ae73"
     },
     "global.R": {
       "checksum": "71ee74bd685373294061186e3e879482"
@@ -7577,35 +6864,23 @@
     "LICENSE": {
       "checksum": "1ebbd3e34237af26da5dc08a4e440464"
     },
-    "MANIFEST.txt": {
-      "checksum": "2dbba1ca02d1a7b240a8c50f257b4af9"
-    },
-    "models/pippo.txt": {
-      "checksum": "0c88028bf3aa6a6a143ed846f2be1ea4"
+    "models/EDACA_model_example_glmnet_300genes_seed2128.rds": {
+      "checksum": "cc4f020b6681bd3465bdddc7c1c31b2b"
     },
     "R/edaca_biology.R": {
-      "checksum": "fbaa46d13a7265059fb0d82513255c1b"
+      "checksum": "49a95e491de56a359ee7a2f2515da456"
     },
     "R/edaca_core.R": {
-      "checksum": "d367a6340141cdddab94df803ef0c71b"
+      "checksum": "4509f324726b544c182a08a35fbfc0df"
     },
     "README.md": {
       "checksum": "362532783268c6d00279cc1d47c12980"
     },
-    "results.rds": {
-      "checksum": "226c2b11e1e19d04235116d944a916f5"
-    },
-    "scripts/benchmark.R": {
-      "checksum": "e0c3bc721501953ae1bd226e076efbe5"
-    },
-    "scripts/build_pretrained_models.R": {
-      "checksum": "e498725a19dc1fd5f798c53cc637b26f"
-    },
     "server.R": {
-      "checksum": "a9a3b2e734ce5c55c36031f5b0d29e13"
+      "checksum": "b330d6529d71889ed1594272bb6cb862"
     },
     "ui.R": {
-      "checksum": "a193c3ffb6ea421989b9a4b52705c2b0"
+      "checksum": "582c515843191a8fe02d1823b4bf8ae1"
     }
   },
   "users": null

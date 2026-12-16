@@ -60,20 +60,72 @@ pretrained_models <- function() {
   stats::setNames(f, tools::file_path_sans_ext(basename(f)))
 }
 
-shinyUI(fluidPage(
-  theme = shinytheme("yeti"),
-  tags$head(tags$style(HTML(
-    ".navbar {font-size: 17px;}
-     .navbar-default .navbar-brand {color: #f2a2ec; font-weight: bold;}
-     .navbar-default .navbar-nav > li > a {color: #b31414;}
-     h3, h4 {font-weight: normal;}
-     * {font-family: Ubuntu;}
-     .btn {color: #f1f518; background-color: #0d822c; border-color: #36447a;}
-     .btn:hover {background-color: #734357;}
-     .shiny-output-error-validation {color: #e35300; font-weight: bold;}
-     .shiny-notification {background-color: yellow; position: fixed; top: 50%; left: 5%; right: 5%;}
-     .edaca-summary p {font-size: 15px; line-height: 1.5;}
-     .edaca-box {background: #f4f8f4; border-left: 4px solid #0d822c; padding: 10px 14px; margin: 10px 0;}"
+  shinyUI(fluidPage(
+    theme = shinytheme("yeti"),
+    tags$head(
+      tags$link(rel = "stylesheet",
+                href = "https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap"),
+      tags$style(HTML("
+      :root {
+        --blu-scuro: #1f3a4d;
+        --petrolio: #2f6f7e;
+        --petrolio-scuro: #245661;
+        --testo: #2b3640;
+        --bordo: #d5dde2;
+        --sfondo: #f5f8f9;
+        --errore: #a63d2f;
+        --avviso: #b86e1d;
+      }
+
+      body, h1, h2, h3, h4, h5, h6, .btn, .navbar {
+        font-family: Ubuntu, 'Helvetica Neue', Arial, sans-serif;
+      }
+      body {color: var(--testo);}
+      h3, h4 {font-weight: 500; color: var(--blu-scuro);}
+      a {color: var(--petrolio);}
+      a:hover {color: var(--petrolio-scuro);}
+
+      /* Barra di navigazione */
+      .navbar {font-size: 16px;}
+      .navbar-default {background-color: var(--blu-scuro); border-color: var(--blu-scuro);}
+      .navbar-default .navbar-brand,
+      .navbar-default .navbar-brand:hover {color: #ffffff; font-weight: bold;}
+      .navbar-default .navbar-nav > li > a {color: #d3dfe5;}
+      .navbar-default .navbar-nav > li > a:hover {color: #ffffff; background-color: #2a4b61;}
+      .navbar-default .navbar-nav > .active > a,
+      .navbar-default .navbar-nav > .active > a:hover,
+      .navbar-default .navbar-nav > .active > a:focus {
+        color: #ffffff; background-color: var(--petrolio);
+      }
+
+      /* Pulsanti */
+      .btn {
+        color: #ffffff; background-color: var(--petrolio);
+        border-color: var(--petrolio); border-radius: 4px;
+      }
+      .btn:hover, .btn:focus, .btn:active, .btn:active:hover, .btn:active:focus {
+        color: #ffffff; background-color: var(--petrolio-scuro);
+        border-color: var(--petrolio-scuro);
+      }
+
+      /* Messaggi */
+      .shiny-output-error-validation {color: var(--errore); font-weight: 500;}
+      #shiny-notification-panel {top: 70px; bottom: auto; right: 20px; width: 340px;}
+      .shiny-notification {
+        color: var(--testo); background-color: #ffffff; opacity: 1;
+        border: 1px solid var(--bordo); border-left: 4px solid var(--petrolio);
+        border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      }
+      .shiny-notification-warning {border-left-color: var(--avviso);}
+      .shiny-notification-error {border-left-color: var(--errore);}
+      .progress-bar {background-color: var(--petrolio);}
+
+      /* Riquadri EDACA */
+      .edaca-summary p {font-size: 15px; line-height: 1.6;}
+      .edaca-box {
+        background: var(--sfondo); border-left: 4px solid var(--petrolio);
+        border-radius: 0 4px 4px 0; padding: 12px 16px; margin: 12px 0;
+      }"
   ))),
 
   titlePanel("EDACA: Expression DAta Classifier App"),
@@ -188,7 +240,7 @@ shinyUI(fluidPage(
         sidebarPanel(
           expression_help, design_help,
           helpText("EDACA fits the selected algorithms on the training samples and ranks them by cross-validated Cohen's kappa. The test samples are not used for the ranking: choose one algorithm and evaluate it on the test set with the button below the ranking."),
-          helpText("RRF, hda, spls, sparseLDA and bstSm are not selected by default because they are much slower than the other algorithms; you can add them to the list."),
+          helpText("RRF, hda, spls, sparseLDA and bstSm are not selected by default because they are much slower than the other algorithms; you can add them to the list. bayesglm, BstLm and bstSm work with two classes only."),
           tags$hr(),
           checkboxInput("use_example2", "Use the example dataset (TCGA colon adenocarcinoma, CMS classes)", value = TRUE),
           fileInput("file1", "Upload an expression file",
@@ -200,6 +252,8 @@ shinyUI(fluidPage(
           uiOutput("positive_ui2"),
           gene_source_inputs("2"),
           sliderInput("cross_val2", "Cross-validation folds:", min = 2, max = 10, value = 4, width = 200),
+          sliderInput("tuneLength2", "Tuning grid size (values tried for each hyperparameter):", min = 1, max = 5, value = 3, width = 200),
+          hint("With 1 some algorithms are compared with an unsuitable setting. Larger = fairer comparison but slower."),
           numericInput("seed2", "Random seed:", value = 2128, width = 200),
           checkboxGroupInput("methods2", "Algorithms to compare:",
                              choices = edaca_method_choices(),
