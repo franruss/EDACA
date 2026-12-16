@@ -372,11 +372,15 @@ methods_text <- function(res, data_report_lines = NULL) {
     p$method, p$cv_folds, p$cv_repeats, p$tune_length, p$seed)
   if (method_engine(p$method) %in% c("discrete", "voom")) {
     txt <- sub("Counts were normalised with the TMM method and transformed to log-CPM, with parameters estimated on the training samples and applied to the test samples.",
-               "The raw counts of the selected genes (plus a pseudocount of 1) were normalised with the TMM method inside MLSeq.", txt, fixed = TRUE)
+               sprintf("The raw counts of the selected genes (plus a pseudocount of 1) were normalised with the %s inside MLSeq.",
+                       if (count_normalization(p$method) == "deseq") "DESeq median-of-ratios method" else "TMM method"),
+               txt, fixed = TRUE)
     txt <- sub("selecting the setting with the highest Cohen's kappa",
                "selecting the setting with the highest accuracy as implemented in MLSeq; the cross-validated kappa reported was computed from out-of-fold predictions on separate stratified folds",
                txt, fixed = TRUE)
   }
+  note <- edaca_tuning_note(p$method, p$n_genes, ncol(res$prep$train), length(p$levels), p$tune_length)
+  if (!is.null(note)) txt <- paste0(txt, sprintf(" For %s, %s.", p$method, note))
   txt
 }
 
@@ -405,7 +409,7 @@ build_html_report <- function(res, data_report = "", importance = NULL, enrichme
     imp_img <- png_base64({
       graphics::par(mar = c(4, 9, 2, 1))
       graphics::barplot(rev(top$importance), names.arg = rev(top$label), horiz = TRUE, las = 1,
-                        col = "#2E86C1", xlab = "Importance (0-100)", main = "Top 20 genes")
+                        col = "#2f6f7e", xlab = "Importance (0-100)", main = "Top 20 genes")
     }, height = 700)
     imp_html <- paste0("<h2>Most important genes</h2><p>", htmltools::htmlEscape(attr(importance, "method")), "</p>",
                        imp_img, html_table(utils::head(importance[, setdiff(names(importance), c("link", "label"))], 30)))
@@ -418,7 +422,7 @@ build_html_report <- function(res, data_report = "", importance = NULL, enrichme
   }
   css <- "body{font-family:Helvetica,Arial,sans-serif;max-width:1000px;margin:auto;padding:20px;color:#222}
           table{border-collapse:collapse;margin:10px 0;font-size:13px}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
-          th{background:#eef}pre{background:#f6f6f6;padding:10px;white-space:pre-wrap}h1{color:#0d822c}"
+          th{background:#e6eff1}pre{background:#f6f6f6;padding:10px;white-space:pre-wrap}h1{color:#1f3a4d}"
   conf <- as.data.frame.matrix(unclass(t$confusion))
   conf <- cbind(Predicted = rownames(conf), conf)
   paste0(

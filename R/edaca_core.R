@@ -199,10 +199,17 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
     if (!is.finite(fraction) || fraction <= 0 || fraction >= 1) {
       stop("The share of training samples must be between 0 and 1.")
     }
-    design$train <- make_stratified_split(design$class, fraction, split_seed)
+    design$train <- make_patient_split(design$class, sample_patient(design$sample),
+                                       fraction, split_seed)
     notes <- c(notes, sprintf("Training and test samples assigned by an automatic stratified split (%.0f%% training, seed %d); the T/F row of the design file, if any, was ignored.",
                               100 * fraction, split_seed))
-    split_info <- list(mode = "auto", fraction = fraction, seed = split_seed)
+    n_multi <- sum(table(sample_patient(design$sample)) > 1)
+    if (n_multi > 0) {
+      notes <- c(notes, sprintf("%d patient(s) with more than one sample, recognised from the TCGA barcodes: all the samples of a patient were kept in the same set.",
+                                n_multi))
+    }
+    split_info <- list(mode = "auto", fraction = fraction, seed = split_seed,
+                       by_patient = n_multi > 0)
   } else {
     if (all(is.na(design$train))) {
       stop("The design file has no T/F row: choose the automatic stratified split, or add a third row with T (training) or F (test).")
@@ -213,6 +220,16 @@ validate_inputs <- function(counts, design, cv_folds = 2, exclude_classes = NULL
   if (any(bad_flag)) {
     stop(sprintf("The third row of the design file must contain only T or F (%d invalid values).",
                  sum(bad_flag)))
+  }
+
+  ## a patient with samples in both sets makes the test set not independent:
+  ## possible only with the T/F row of the design file, which is not changed
+  patient <- sample_patient(design$sample)
+  shared <- intersect(patient[design$train == "T"], patient[design$train == "F"])
+  if (length(shared) > 0) {
+    notes <- c(notes, sprintf("WARNING: %d patient(s) have samples in both the training and the test set (%s%s). The performance on the test set may be overestimated: put all the samples of a patient in the same set, or use the automatic stratified split.",
+                              length(shared), paste(utils::head(shared, 5), collapse = ", "),
+                              if (length(shared) > 5) ", ..." else ""))
   }
 
   ## sample IDs must match
@@ -286,6 +303,27 @@ make_stratified_split <- function(labels, train_fraction = 0.7, seed = 123) {
   set.seed(seed)
   idx <- caret::createDataPartition(factor(labels), p = train_fraction, list = FALSE)[, 1]
   ifelse(seq_along(labels) %in% idx, "T", "F")
+}
+
+## Patient of each sample, recognised from TCGA barcodes (TCGA-XX-XXXX, with
+## hyphens or dots). Any other identifier is taken as a patient of its own.
+sample_patient <- function(samples) {
+  samples <- as.character(samples)
+  tcga <- grepl("^TCGA[.-][[:alnum:]]{2}[.-][[:alnum:]]{4}([.-]|$)", samples)
+  ifelse(tcga, gsub("-", ".", substr(samples, 1, 12), fixed = TRUE), samples)
+}
+
+## Stratified split that keeps all the samples of a patient in the same set.
+## Patients are grouped by the class (or classes) of their samples and each
+## group is divided in the same proportion, as in scripts/benchmark.R.
+## Without repeated patients the result is the same as make_stratified_split().
+make_patient_split <- function(labels, patient, train_fraction = 0.7, seed = 123) {
+  if (!anyDuplicated(patient)) return(make_stratified_split(labels, train_fraction, seed))
+  unit <- factor(patient, levels = unique(patient))
+  group <- vapply(base::split(as.character(labels), unit),
+                  function(x) paste(sort(unique(x)), collapse = "+"), character(1))
+  flag <- make_stratified_split(unname(group), train_fraction, seed)
+  flag[as.integer(unit)]
 }
 
 ## ---- Preprocessing estimated on training samples only ------------------------
@@ -416,6 +454,95 @@ edaca_parallel_stop <- function(cl) {
 
 ## ---- Modelling ---------------------------------------------------------------------
 
+## Algorithms that caret implements for two classes only: with more classes
+## they can only ever predict the first two, so EDACA refuses to run them.
+edaca_binary_only <- c("bayesglm", "BstLm", "bstSm")
+
+## Normalisation of the count-based classifiers.
+## PLDA, PLDA2 and NBLDA need the counts EXPECTED under the null model (size
+## factor x gene total). With normalize = "TMM" MLSeq passes them the observed
+## CPM instead, which cancels the differences between classes (kappa close to
+## 0); "deseq" (median-of-ratios size factors) gives the correct quantity.
+## The voom-based classifiers work correctly with TMM.
+count_normalization <- function(method) {
+  if (method_engine(method) == "discrete") "deseq" else "TMM"
+}
+
+## Extra arguments for caret::train() and trainControl(), for the algorithms
+## whose default settings do not suit expression data:
+##  - spls: caret tries every number of components from 1 to the number of
+##    samples (hundreds of settings): limited to 1-10;
+##  - rpart, RRF: with a small grid caret tries only an extreme setting (a tree
+##    without splits; a regularisation that keeps almost no gene);
+##  - neural networks: genes centred and scaled inside each fold, at least 3
+##    values per hyperparameter, and enough weights allowed for many genes;
+##  - amdai, hda: they invert gene x gene covariance matrices, impossible or
+##    unstable with more genes than samples: they run on the first 10 principal
+##    components, computed inside each fold.
+## 'note' describes the setting for summaries and reports.
+edaca_tuning <- function(method, n_genes, n_samples, n_classes, tune_length = 1) {
+  len <- tune_length
+  train <- list(); pre <- NULL; note <- NULL
+  if (method == "spls") {
+    k_max <- max(1, min(10, n_genes - 1, n_samples - 1))
+    train$tuneGrid <- expand.grid(K = seq_len(k_max),
+                                  eta = seq(0.1, 0.9, length.out = len), kappa = 0.5)
+    note <- sprintf("from 1 to %d components were tried", k_max)
+  } else if (method == "rpart") {
+    len <- max(len, 5)
+    note <- sprintf("%d values of the complexity parameter were tried", len)
+  } else if (method == "RRF") {
+    train$tuneGrid <- expand.grid(mtry = max(1, floor(sqrt(n_genes))),
+                                  coefReg = c(0.8, 1), coefImp = c(0, 0.5))
+    note <- "coefReg 0.8 and 1 and coefImp 0 and 0.5 were tried"
+  } else if (method %in% c("nnet", "avNNet", "pcaNNet", "mlp")) {
+    len <- max(len, 3)
+    if (method != "pcaNNet") train$preProcess <- c("center", "scale")
+    if (method != "mlp") {
+      size <- 2 * len - 1
+      train$MaxNWts <- (n_genes + 1) * size + (size + 1) * n_classes + n_genes * n_classes
+      train$trace <- FALSE
+    }
+    note <- sprintf("genes were centred and scaled, and %d values of each hyperparameter were tried", len)
+  } else if (method %in% c("amdai", "hda")) {
+    k <- min(10, n_genes - 1)
+    if (k >= 2) {
+      train$preProcess <- "pca"
+      pre <- list(pcaComp = k)
+      note <- sprintf("the algorithm was applied to the first %d principal components of the genes", k)
+    }
+    if (method == "hda") len <- max(len, 2)
+  }
+  list(train = c(list(tuneLength = len), train), preProcOptions = pre, note = note)
+}
+
+## The note of edaca_tuning() for the result of run_edaca() or compare_methods().
+edaca_tuning_note <- function(method, n_genes, n_samples, n_classes, tune_length) {
+  if (method_engine(method) != "caret") return(NULL)
+  edaca_tuning(method, n_genes, n_samples, n_classes, tune_length)$note
+}
+
+## caret reports a failure in every fold only as "Stopping": add the first
+## warning, which holds the real cause. (With parallel computing the warnings
+## of the workers may not reach the main session.)
+with_real_error <- function(expr) {
+  seen <- character(0)
+  tryCatch(
+    withCallingHandlers(expr, warning = function(w) {
+      seen <<- c(seen, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }),
+    error = function(e) {
+      msg <- conditionMessage(e)
+      if (identical(msg, "Stopping")) {
+        msg <- "The algorithm failed in every cross-validation fold"
+        fail <- grep("fit failed|predictions failed", seen, value = TRUE)
+        if (length(fail)) msg <- paste0(msg, ": ", gsub("[[:space:]]+", " ", fail[1]))
+      }
+      stop(msg, call. = FALSE)
+    })
+}
+
 method_engine <- function(method) {
   e <- edaca_methods$engine[edaca_methods$code == method]
   if (length(e) == 0) "caret" else e
@@ -435,8 +562,8 @@ as_mlseq_input <- function(counts, labels, levels) {
 ## Fit one method with MLSeq on the training set.
 ##  - caret learners: TMM + log-CPM (parameters stored by MLSeq and reused on
 ##    the test set), tuned by repeated stratified k-fold CV on Cohen's kappa;
-##  - count-based learners: own normalisation (TMM), tuned by MLSeq on CV
-##    accuracy.
+##  - count-based learners: own normalisation (see count_normalization()),
+##    tuned by MLSeq on CV accuracy.
 ## 'positive': the class MLSeq calls 'ref'. MLSeq does NOT use it to train or
 ## to predict: it is only the positive class of caret::confusionMatrix().
 ## It therefore matters only for two-class problems (sensitivity, specificity,
@@ -449,6 +576,9 @@ fit_edaca_model <- function(train_dds, method, cv_folds = 4, cv_repeats = 1,
   lev <- levels(SummarizedExperiment::colData(train_dds)$condition)
   ref <- resolve_positive(positive, lev)
   engine <- method_engine(method)
+  if (length(lev) > 2 && method %in% edaca_binary_only) {
+    stop(sprintf("%s works with two classes only (your data have %d).", method, length(lev)))
+  }
   ## Some caret model definitions (e.g. bagFDA) call caret functions without
   ## the caret:: prefix, so caret must be attached, not only loaded.
   if (!"package:caret" %in% search()) {
@@ -458,22 +588,25 @@ fit_edaca_model <- function(train_dds, method, cv_folds = 4, cv_repeats = 1,
   if (engine == "discrete") {
     ctrl <- MLSeq::discreteControl(method = "repeatedcv", number = cv_folds,
                                    repeats = cv_repeats, tuneLength = tune_length)
-    MLSeq::classify(data = train_dds, method = method, normalize = "TMM",
+    MLSeq::classify(data = train_dds, method = method, normalize = count_normalization(method),
                     ref = ref, control = ctrl)
   } else if (engine == "voom") {
     ctrl <- MLSeq::voomControl(method = "repeatedcv", number = cv_folds,
                                repeats = cv_repeats, tuneLength = tune_length)
-    MLSeq::classify(data = train_dds, method = method, normalize = "TMM",
+    MLSeq::classify(data = train_dds, method = method, normalize = count_normalization(method),
                     ref = ref, control = ctrl)
   } else {
-    ctrl <- caret::trainControl(method = "repeatedcv", number = cv_folds,
-                                repeats = cv_repeats, allowParallel = TRUE)
+    tun <- edaca_tuning(method, nrow(train_dds), ncol(train_dds), length(lev), tune_length)
+    ctrl_args <- list(method = "repeatedcv", number = cv_folds,
+                      repeats = cv_repeats, allowParallel = TRUE)
+    if (!is.null(tun$preProcOptions)) ctrl_args$preProcOptions <- tun$preProcOptions
+    ctrl <- do.call(caret::trainControl, ctrl_args)
     ## caret draws the folds and one seed per resample from the main process,
     ## so with set.seed() the results are identical in sequential and parallel runs.
-    MLSeq::classify(data = train_dds, method = method,
-                    preProcessing = preprocessing, ref = ref,
-                    control = ctrl, tuneLength = tune_length,
-                    metric = "Kappa")
+    with_real_error(do.call(MLSeq::classify, c(
+      list(data = train_dds, method = method, preProcessing = preprocessing,
+           ref = ref, control = ctrl, metric = "Kappa"),
+      tun$train)))
   }
 }
 
@@ -769,7 +902,13 @@ compare_methods <- function(v, methods = edaca_default_comparison,
 evaluate_chosen <- function(comparison, method) {
   fit <- comparison$fits[[method]]
   if (is.null(fit)) stop(sprintf("Method %s was not fitted successfully.", method))
-  evaluate_test(fit, comparison$prep$test, comparison$params$positive)
+  test <- evaluate_test(fit, comparison$prep$test, comparison$params$positive)
+  ## everything needed to describe or save this model is kept together, so that
+  ## later changes of the inputs cannot mix two algorithms or two comparisons
+  rk <- comparison$ranking
+  c(test, list(method = method, fit = fit, prep = comparison$prep,
+               params = c(comparison$params, list(method = method)),
+               cv = rk[rk$method == method, , drop = FALSE]))
 }
 
 ## ---- Saving a trained model and predicting new samples ---------------------------
@@ -806,7 +945,10 @@ package_edaca_model <- function(fit, prep, params, cv, test = NULL,
                     n_samples = ncol(prep$train),
                     class_counts = table(SummarizedExperiment::colData(prep$train)$condition),
                     excluded_classes = excluded_classes),
-    preprocessing = "TMM normalisation + log-CPM, parameters estimated on the training samples",
+    preprocessing = switch(method_engine(params$method),
+      discrete = "raw counts with DESeq median-of-ratios size factors, estimated on the training samples",
+      voom = "raw counts with TMM normalisation and voom weights, estimated on the training samples",
+      "TMM normalisation + log-CPM, parameters estimated on the training samples"),
     pseudocount = 1L,
     created = format(Sys.time(), "%Y-%m-%d %H:%M"),
     versions = list(R = R.version.string, MLSeq = pkg_version("MLSeq"),
